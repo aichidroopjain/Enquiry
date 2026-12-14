@@ -1,0 +1,16 @@
+# installed packages
+node_modules/
+
+# local passwords for testing - never commit
+.env
+.env.*
+
+# local test database
+local.db*
+test.db*
+.vercel
+
+.DS_Store
+
+# test databases
+check.db*

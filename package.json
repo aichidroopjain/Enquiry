@@ -1,0 +1,17 @@
+{
+  "name": "enquiry-form",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Enquiry form and Lead desk of The Excelist: MFD enquiries from the AMG event stall, with call slots, consent, team logins and tasks",
+  "scripts": {
+    "local": "node tools/local-server.mjs",
+    "test": "node tools/check.mjs"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enquiry Form</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Enquiry form of The Excelist for Mutual Fund Distributors: AMFI DDQ and compliance, incorporation, and merger or shifting of ARN.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{/* Plan: white header with the logo and a gold rule; form = phone-width column in two sections with a number-plate ARN field; admin = summary strip, toolbar, table with side detail, then schedule and settings panels */
+--paper:#F5F8FC;--card:#FFFFFF;--ink:#14233D;--muted:#586780;--line:#D5DCE6;--tint:#EAF4FC;--band:#FFFFFF;--band-ink:#004AAD;--tab-bg:#EAF4FC;--tab-on-bg:#004AAD;--tab-on-ink:#FFFFFF;--logo-pad:0px;--accent:#004AAD;--accent-text:#004AAD;--on-accent:#FFFFFF;--sky:#51ADE5;--gold:#F59E0B;--ok:#2E7D46;--warn:#B4540A;--bad:#B42318;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"Hanken Grotesk","Segoe UI",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--band-ink:#FFFFFF;--tab-bg:rgba(255,255,255,.12);--tab-on-bg:#FFFFFF;--tab-on-ink:#004AAD;--logo-pad:6px;--paper:#0A1322;--card:#111D31;--ink:#E7EDF7;--muted:#9BA9C0;--line:#27374F;--tint:#132846;--band:#0A2E66;--accent:#2E6FD8;--accent-text:#8CC4F4;--on-accent:#FFFFFF;--sky:#51ADE5;--gold:#F6B73C;--ok:#5FBF7E;--warn:#F0A35E;--bad:#F2887C;color-scheme:dark}}
+:root[data-theme="dark"]{--band-ink:#FFFFFF;--tab-bg:rgba(255,255,255,.12);--tab-on-bg:#FFFFFF;--tab-on-ink:#004AAD;--logo-pad:6px;--paper:#0A1322;--card:#111D31;--ink:#E7EDF7;--muted:#9BA9C0;--line:#27374F;--tint:#132846;--band:#0A2E66;--accent:#2E6FD8;--accent-text:#8CC4F4;--on-accent:#FFFFFF;--sky:#51ADE5;--gold:#F6B73C;--ok:#5FBF7E;--warn:#F0A35E;--bad:#F2887C;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.in{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.in:disabled{background:var(--paper);color:var(--muted)}
+.btn{min-height:44px;padding:9px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f>label,.legend{font-size:14px;font-weight:600}
+.msg{margin:0;font-size:14px;min-height:21px;color:var(--muted)}.msg[data-kind="bad"]{color:var(--bad)}.msg[data-kind="ok"]{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:var(--band-ink);border-bottom:4px solid var(--gold)}
+.band-in{max-width:1200px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.brand{display:flex;flex-direction:column}
+.logo{display:block;height:46px;width:auto;max-width:100%;box-sizing:content-box;background:#fff;padding:var(--logo-pad);border-radius:8px}
+.tabs{display:flex;gap:6px;background:var(--tab-bg);padding:4px;border-radius:10px}
+.tabs a{color:var(--band-ink);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:7px;font-size:15px}
+.tabs a[aria-current="page"]{background:var(--tab-on-bg);color:var(--tab-on-ink)}
+.store{max-width:1200px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.store::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.store[data-state="live"]::before{background:var(--ok)}.store[data-state="local"]::before{background:var(--warn)}
+</style>
+<header class="band">
+  <div class="band-in">
+    <div class="brand"><img class="logo" src="logo.png" width="906" height="180" alt="The Excelist: Educate, Elevate, Excel"></div>
+    <nav class="tabs" aria-label="Views">
+      <a href="#enquiry" id="navEnquiry" aria-current="page">Enquiry form</a>
+      <a href="#admin" id="navAdmin" hidden>Admin portal</a>
+    </nav>
+  </div>
+</header>
+<div class="store" id="storeBar" role="status" data-state="live" hidden></div>
+
+<style>
+.wrap{max-width:1200px;margin:0 auto;padding:20px 20px 56px}
+.form-wrap{max-width:480px;padding:16px 16px 48px}
+.eyebrow{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text)}
+.intro h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.lede{margin:8px 0 0;color:var(--muted);font-size:15px}
+.prog{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prog li{border-top:4px solid var(--line);padding-top:8px;font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center;line-height:1.25}
+.prog li b{font-family:var(--display);font-size:24px;line-height:1}
+.prog li[aria-current="step"]{border-color:var(--accent);color:var(--ink)}
+.prog li[aria-current="step"] b{color:var(--sky)}
+.prog li.donep{border-color:var(--ok)}
+.sec{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.blk{display:flex;flex-direction:column;gap:12px;padding:18px 0;border-bottom:1px solid var(--line);min-width:0}
+.blk:last-child{border-bottom:0}
+.blk h2{font-size:20px;font-weight:700}
+.blk-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.wide{width:100%}
+.big{min-height:52px;font-size:17px}
+.plate{display:flex;flex-direction:column;gap:10px}
+.plate-box{display:flex;align-items:center;border:2px solid var(--accent);border-radius:10px;background:var(--card);padding:0 14px;min-width:0;box-shadow:0 3px 0 var(--gold)}
+.plate-pre{font-family:var(--display);font-weight:700;font-size:26px;color:var(--accent-text);letter-spacing:.02em}
+.plate-box input{border:0;background:transparent;outline:0;font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.08em;width:100%;min-width:0;padding:8px 0 8px 4px;font-variant-numeric:tabular-nums}
+.plate-box:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.in[data-masked="1"]{background:var(--tint);letter-spacing:.04em}
+.chg{align-self:flex-start;font-size:13px}
+.sample{font-size:14px;color:var(--muted);background:var(--tint);border-radius:8px;padding:10px 12px}
+.lab{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--warn);color:var(--warn);border-radius:4px;padding:1px 6px;margin-right:6px}
+.chipbtn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;margin:6px 4px 0 0;font-size:13px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip{font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted);background:var(--card)}
+.chip[data-kind="ok"]{color:var(--ok);border-color:var(--ok)}.chip[data-kind="warn"]{color:var(--warn);border-color:var(--warn)}
+.grid2,.grid3{display:grid;grid-template-columns:1fr;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sum{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--tint);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:14px}
+.sum span{min-width:0;overflow-wrap:anywhere}
+.sum .btn{min-height:40px;padding:6px 12px;flex:none}
+.svc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.svc.on{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.svc-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:14px;cursor:pointer;align-items:center}
+.svc-head input{width:22px;height:22px;accent-color:var(--accent);grid-row:span 2}
+.svc-t{font-family:var(--display);font-weight:700;font-size:17px}
+.svc-d{font-size:13px;color:var(--muted)}
+.svc-body{padding:16px 14px 18px;display:flex;flex-direction:column;gap:16px;border-top:1px dashed var(--line)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opt{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;background:var(--card)}
+.opt input{width:18px;height:18px;accent-color:var(--accent)}
+#mgFam{max-width:120px}
+textarea.in{min-height:120px;resize:vertical}
+.cal{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px;width:100%}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cal-head b{font-family:var(--display);font-size:17px}
+.cal-nav{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:700;cursor:pointer}
+.cal-nav:disabled{opacity:.35;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-grid span{font-size:12px;color:var(--muted);font-weight:600;padding:4px 0}
+.day{aspect-ratio:1;min-height:36px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;padding:0}
+.day:disabled{border-color:transparent;background:transparent;color:var(--muted);opacity:.45;cursor:default}
+.day[aria-pressed="true"],.slot[aria-pressed="true"],#slotClear[aria-pressed="true"],#slotPick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600;font-size:14px;cursor:pointer;padding:6px;font-variant-numeric:tabular-nums}
+.slot small{display:block;font-weight:500;font-size:12px}
+.slot:disabled{opacity:.5;cursor:not-allowed}
+.terms{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 12px 6px 32px;margin:0;font-size:14px}
+.terms li{margin-bottom:6px}
+.check{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:15px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--accent);margin-top:1px}
+.sent{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--tint);border-left:4px solid var(--ok);font-size:15px;font-weight:600}
+.sent[data-kind="bad"]{border-left-color:var(--bad)}
+.after{margin-top:18px;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;background:var(--card);padding:20px;display:flex;flex-direction:column;gap:12px}
+.after h2{font-size:22px;font-weight:700}
+.after p{margin:0}
+.linkbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+</style>
+<main id="viewEnquiry" class="wrap form-wrap">
+  <div class="intro">
+    <h1>Tell us what you need help with</h1>
+  </div>
+  <p class="sent" id="sentMsg" role="status" hidden></p>
+
+  <ol class="prog" id="prog">
+    <li id="p1" aria-current="step"><b>1</b><span>ARN number and MFD details</span></li>
+    <li id="p2"><b>2</b><span>Services and enquiry</span></li>
+  </ol>
+
+  <form id="enqForm" novalidate>
+    <section class="sec" id="sec1" aria-label="Section 1: ARN number and MFD details">
+      <div class="blk">
+        <h2>ARN number</h2>
+        <div class="plate">
+          <div class="plate-box"><label for="arn" class="plate-pre">ARN-</label><input id="arn" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="000000"></div>
+          <button type="button" class="btn primary wide" id="fetchBtn">Fetch details</button>
+        </div>
+        <p class="msg" id="arnMsg" role="status"></p>
+      </div>
+
+      <div class="blk">
+        <div class="blk-head"><h2>MFD details</h2><span class="chip" id="detState">Waiting for ARN</span></div>
+        <div class="grid2">
+          <div class="f"><label for="mfdName">Name</label><input class="in" id="mfdName" autocomplete="off" disabled></div>
+          <div class="f"><label for="mfdPhone">Contact No.</label><input class="in" id="mfdPhone" inputmode="tel" autocomplete="off" disabled><button type="button" class="refbtn chg" id="chgPhone" hidden>Change contact number</button></div>
+          <div class="f"><label for="mfdEmail">Email</label><input class="in" id="mfdEmail" inputmode="email" autocomplete="off" disabled><button type="button" class="refbtn chg" id="chgEmail" hidden>Change email</button></div>
+          <div class="f"><label for="mfdCity">City</label><input class="in" id="mfdCity" autocomplete="off" disabled></div>
+        </div>
+        <p class="msg" id="detMsg" role="status">Fetched details can be corrected before you confirm.</p>
+        <button type="button" class="btn primary wide big" id="nextBtn">Confirm and continue</button>
+        <button type="button" class="btn wide" id="manualBtn">Enter details manually</button>
+      </div>
+    </section>
+
+    <section class="sec" id="sec2" hidden aria-label="Section 2: Services and enquiry">
+      <div class="sum"><span id="sumText"></span><button type="button" class="btn" id="backBtn">Edit</button></div>
+
+      <div class="blk">
+        <h2>Services you want to discuss</h2>
+
+        <div class="svc" id="cardDdq">
+          <label class="svc-head" for="svcDdq"><input type="checkbox" id="svcDdq"><span class="svc-t">AMFI DDQ &amp; Compliance</span><span class="svc-d">Due diligence questionnaire and ongoing compliance support</span></label>
+          <div class="svc-body" id="bodyDdq" hidden>
+            <div class="grid3">
+              <div class="f"><label for="ddqAum">AUM (₹ crore, approx)</label><input class="in" id="ddqAum" type="number" min="0" step="any" inputmode="decimal"></div>
+              <div class="f"><label for="ddqClients">No. of clients (approx.)</label><input class="in" id="ddqClients" type="number" min="0" step="1" inputmode="numeric"></div>
+              <fieldset><div class="legend">Any sub-brokers</div>
+                <div class="opts">
+                  <label class="opt" for="ddqSubYes"><input type="radio" id="ddqSubYes" name="ddqSubYN" value="Yes">Yes</label>
+                  <label class="opt" for="ddqSubNo"><input type="radio" id="ddqSubNo" name="ddqSubYN" value="No">No</label>
+                </div></fieldset>
+              <div class="f" id="ddqSubWrap" hidden><label for="ddqSub">No. of sub-brokers</label><input class="in" id="ddqSub" type="number" min="0" step="1" inputmode="numeric"></div>
+              <div class="f"><label for="ddqEmp">Employees</label><input class="in" id="ddqEmp" type="number" min="0" step="1" inputmode="numeric"></div>
+              <div class="f"><label for="ddqBo">Back office software name</label><input class="in" id="ddqBo" autocomplete="off"></div>
+              <div class="f"><label for="ddqRisk">Risk profiling of clients</label>
+                <select class="in" id="ddqRisk"><option value="">Select</option><option>Done for all clients</option><option>Done for some clients</option><option>Not done</option></select></div>
+            </div>
+            <fieldset><div class="legend">Platform</div>
+              <div class="opts">
+                <label class="opt" for="ddqPlatNse"><input type="checkbox" id="ddqPlatNse" name="ddqPlat" value="NSE">NSE</label>
+                <label class="opt" for="ddqPlatBse"><input type="checkbox" id="ddqPlatBse" name="ddqPlat" value="BSE">BSE</label>
+                <label class="opt" for="ddqPlatMfu"><input type="checkbox" id="ddqPlatMfu" name="ddqPlat" value="MFU">MFU</label>
+              </div></fieldset>
+            <fieldset><div class="legend">Any family ARN</div>
+              <div class="opts">
+                <label class="opt" for="ddqFamYes"><input type="radio" id="ddqFamYes" name="ddqFam" value="Yes">Yes</label>
+                <label class="opt" for="ddqFamNo"><input type="radio" id="ddqFamNo" name="ddqFam" value="No">No</label>
+              </div></fieldset>
+            <div class="f" id="ddqFamNosWrap" hidden><label for="ddqFamNos">Family ARN numbers</label><input class="in" id="ddqFamNos" autocomplete="off" placeholder="For example 123456, 234567"></div>
+            <div class="f"><label for="ddqOther">Any other</label><input class="in" id="ddqOther" autocomplete="off"></div>
+          </div>
+        </div>
+
+        <div class="svc" id="cardInc">
+          <label class="svc-head" for="svcInc"><input type="checkbox" id="svcInc"><span class="svc-t">Incorporation of Corporate</span><span class="svc-d">Moving the business into a company, LLP or firm</span></label>
+          <div class="svc-body" id="bodyInc" hidden>
+            <fieldset><div class="legend">Type of entity</div>
+              <div class="opts">
+                <label class="opt" for="incPvt"><input type="radio" id="incPvt" name="incType" value="Private Ltd">Private Ltd</label>
+                <label class="opt" for="incLlp"><input type="radio" id="incLlp" name="incType" value="LLP">LLP</label>
+                <label class="opt" for="incFirm"><input type="radio" id="incFirm" name="incType" value="Partnership firm">Partnership firm</label>
+                <label class="opt" for="incOth"><input type="radio" id="incOth" name="incType" value="Any other">Any other</label>
+              </div></fieldset>
+            <div class="f" id="incOtherWrap" hidden><label for="incOther">Please specify</label><input class="in" id="incOther" autocomplete="off"></div>
+          </div>
+        </div>
+
+        <div class="svc" id="cardMerger">
+          <label class="svc-head" for="svcMerger"><input type="checkbox" id="svcMerger"><span class="svc-t">Merger or Shifting of ARN</span><span class="svc-d">Combining family ARNs or moving business to another ARN</span></label>
+          <div class="svc-body" id="bodyMerger" hidden>
+            <fieldset id="mgEntWrap"><div class="legend">Do you already have an incorporated corporate entity?</div>
+              <div class="opts">
+                <label class="opt" for="mgEntYes"><input type="radio" id="mgEntYes" name="mgEnt" value="Yes">Yes</label>
+                <label class="opt" for="mgEntNo"><input type="radio" id="mgEntNo" name="mgEnt" value="No">No</label>
+              </div></fieldset>
+            <p class="msg" id="mgIncNote" role="status" hidden>You have no corporate entity yet, so Incorporation of Corporate is now ticked above. Choose the type of entity there.</p>
+            <fieldset id="mgEntTypeWrap" hidden><div class="legend">Type of existing entity</div>
+              <div class="opts">
+                <label class="opt" for="mgEntPvt"><input type="radio" id="mgEntPvt" name="mgEntType" value="Private Ltd">Private Ltd</label>
+                <label class="opt" for="mgEntLlp"><input type="radio" id="mgEntLlp" name="mgEntType" value="LLP">LLP</label>
+                <label class="opt" for="mgEntFirm"><input type="radio" id="mgEntFirm" name="mgEntType" value="Partnership firm">Partnership firm</label>
+                <label class="opt" for="mgEntOth"><input type="radio" id="mgEntOth" name="mgEntType" value="Other">Other</label>
+              </div></fieldset>
+            <div class="grid3">
+              <div class="f"><label for="mgFam">No. of family ARN</label><input class="in" id="mgFam" type="number" min="0" max="20" step="1" inputmode="numeric"></div>
+            </div>
+            <fieldset><div class="legend">Platform</div>
+              <div class="opts">
+                <label class="opt" for="mgPlatNse"><input type="checkbox" id="mgPlatNse" name="mgPlat" value="NSE">NSE</label>
+                <label class="opt" for="mgPlatBse"><input type="checkbox" id="mgPlatBse" name="mgPlat" value="BSE">BSE</label>
+                <label class="opt" for="mgPlatMfu"><input type="checkbox" id="mgPlatMfu" name="mgPlat" value="MFU">MFU</label>
+              </div></fieldset>
+          </div>
+        </div>
+      </div>
+
+      <div class="blk">
+        <h2>Enquiry box</h2>
+        <div class="f"><label for="enqMsg">Write the full details of your requirement</label><textarea class="in" id="enqMsg" maxlength="3000" placeholder="Anything our team should know before calling you"></textarea></div>
+      </div>
+
+      <div class="blk">
+        <h2>Preferred day and time to contact</h2>
+        <button type="button" class="btn wide" id="slotClear" aria-pressed="false">No preference to contact, call anytime</button>
+        <button type="button" class="btn wide" id="slotPick" aria-pressed="false">Pick a date and time</button>
+        <div class="cal" hidden>
+          <div class="cal-head">
+            <button type="button" class="cal-nav" id="calPrev" aria-label="Previous month">‹</button>
+            <b id="calTitle" aria-live="polite"></b>
+            <button type="button" class="cal-nav" id="calNext" aria-label="Next month">›</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="slots" id="slotBox" hidden></div>
+        <p class="msg" id="slotMsg" role="status">Choose one of the two options above.</p>
+      </div>
+
+      <div class="blk">
+        <h2>Consent to contact</h2>
+        <ol class="terms" id="termsList" tabindex="0" aria-label="Terms of contact"></ol>
+        <label class="check" for="consentMain"><input type="checkbox" id="consentMain"><span>I have read these terms and I agree that The Excelist and its team may contact me about this enquiry.</span></label>
+        <label class="check" for="consentUpdates"><input type="checkbox" id="consentUpdates"><span>Optional: also send me training and compliance updates from The Excelist.</span></label>
+      </div>
+
+      <div class="blk">
+        <p class="msg" id="formMsg" role="alert"></p>
+        <button type="submit" class="btn primary wide big" id="submitBtn">Submit enquiry</button>
+        <button type="button" class="btn wide" id="clearBtn">Clear form and start again</button>
+      </div>
+    </section>
+  </form>
+
+  <section class="after" id="done" hidden aria-labelledby="doneH">
+    <h2 id="doneH">Learn while you play with FinPlay</h2>
+    <p>Build your learning and knowledge with FinPlay, our new game for Mutual Fund Distributors. Tap the button to play.</p>
+    <a class="btn primary wide big linkbtn" href="https://finplay.theexcelist.com/" target="_blank" rel="noopener">Play FinPlay</a>
+  </section>
+</main>
+
+<style>
+.admin-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.admin-head h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile b{display:block;font-family:var(--display);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.hot{border-color:var(--gold);box-shadow:inset 0 3px 0 var(--gold)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.toolbar{gap:8px}.toolbar .f{flex:1 1 120px;gap:3px}.toolbar .f.grow{flex:2 1 190px}
+.toolbar .f>label{font-size:12px}.toolbar .in,.toolbar .btn{min-height:36px;padding:5px 10px;font-size:14px}
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.board.open{grid-template-columns:minmax(0,1fr) minmax(340px,400px)}
+@media (max-width:1020px){.board.open{grid-template-columns:minmax(0,1fr)}}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:14px}
+th{text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.sel td{background:var(--tint)}
+.thbtn{border:0;background:none;padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.thbtn::after{content:"\2195";opacity:.45}
+th[aria-sort="ascending"] .thbtn,th[aria-sort="descending"] .thbtn{color:var(--accent-text)}
+th[aria-sort="ascending"] .thbtn::after{content:"\25B2";opacity:1}th[aria-sort="descending"] .thbtn::after{content:"\25BC";opacity:1}
+.refbtn{border:0;background:none;padding:0;font-weight:700;color:var(--accent-text);cursor:pointer;text-decoration:underline;font-variant-numeric:tabular-nums;text-align:left}
+.tagx{display:inline-block;font-size:12px;font-weight:600;background:var(--tint);border-radius:5px;padding:1px 7px;margin:0 4px 4px 0;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc,var(--muted))}
+.sm{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);margin-left:6px}
+.dnc{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bad);margin-top:4px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.detail,.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.detail{border-top:4px solid var(--accent)}
+.detail h2,.panel h2{font-size:22px}
+.detail h3,.panel h3{font-size:15px;font-weight:700;color:var(--accent-text);margin-top:4px}
+.detail .grid2,.panel .grid2{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere;font-weight:500}
+.quote{margin:0;padding:10px 12px;background:var(--tint);border-radius:8px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.manage{border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.detail textarea.in{min-height:90px}
+#admLead .detail{border:0;background:transparent;padding:0;margin-top:16px;gap:16px}
+.lead-head{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.lead-title{flex:1 1 240px;min-width:0}
+.lead-title h2{font-size:26px;overflow-wrap:anywhere}
+.lead-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+@media (max-width:900px){.lead-cols{grid-template-columns:minmax(0,1fr)}}
+.lead-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.lead-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.lead-row.wide{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}
+@media (max-width:900px){.lead-row,.lead-row.wide{grid-template-columns:minmax(0,1fr)}}
+.actpane{display:flex;flex-direction:column;gap:12px;border-top:1px dashed var(--line);padding-top:14px}
+#dActs .chipbtn{padding:8px 14px;font-size:14px}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.lcard>h3{margin-top:0;font-size:17px}
+.lcard h4{margin:6px 0 0;font-family:var(--display);font-size:14px;color:var(--muted)}
+.trail{list-style:none;margin:4px 0 0 6px;padding:0 0 0 20px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.trail li{position:relative;font-size:14px;display:flex;flex-direction:column;gap:3px;--tc:var(--sky)}
+.trail li::before{content:"";position:absolute;left:-28px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--tc);border:2px solid var(--card)}
+.tr-when{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.trail p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.trail .meta{color:var(--muted);font-size:13px}
+.trail li.tr-Enquiry{--tc:var(--accent)}.trail li.tr-Transfer{--tc:var(--gold)}.trail li.tr-Task{--tc:var(--ok)}.trail li.tr-Consent{--tc:var(--warn)}.trail li.tr-Note{--tc:var(--muted)}.trail li.tr-Update{--tc:var(--accent-text)}
+.trailbar{display:flex;flex-wrap:wrap;gap:6px}
+.trailbar .chipbtn{margin:0}.trailbar .chipbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fold ol{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:14px}.foldbtn{min-height:38px;padding:5px 12px;font-size:14px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.calls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.calls li{border:1px solid var(--line);border-left:4px solid var(--sky);border-radius:8px;padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.call-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.call-top b{font-variant-numeric:tabular-nums}
+.calls p{margin:0;overflow-wrap:anywhere}
+.calls .meta{color:var(--muted);font-size:13px}
+.callsn{display:block;font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.who .btn{min-height:38px;padding:5px 12px;font-size:14px}
+.gate{max-width:460px;margin-top:16px}
+.gate>div{display:flex;flex-direction:column;gap:12px}
+.emp .adm-only{display:none!important}
+.sm-btn{min-height:36px;padding:4px 12px;font-size:13px}
+.calls li.b0{border-left-color:var(--bad)}.calls li.b1{border-left-color:var(--gold)}.calls li.b4{border-left-color:var(--ok);opacity:.8}
+.calls select.in{min-height:36px;padding:4px 8px;width:auto;font-size:13px}
+table.mini{min-width:560px}
+.team-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.team-row b{font-size:15px}
+.csvbox{margin-top:12px}
+.csvbox textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;border-bottom:1px solid var(--line)}
+.subtabs a{padding:10px 14px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.subtabs a[aria-current="page"]{color:var(--accent-text);border-color:var(--accent)}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:16px;align-items:start}
+.acal-title{font-family:var(--display);font-size:17px;min-width:150px;text-align:center}
+.acal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.acal span{font-size:12px;color:var(--muted);font-weight:600;padding:4px 0}
+.aday{min-height:58px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-variant-numeric:tabular-nums}
+.aday b{font-size:15px}
+.aday small{font-size:10.5px;line-height:1.1;color:var(--muted);font-weight:600}
+.aday.has small{color:var(--accent-text)}
+.aday.blocked{border-color:var(--bad)}.aday.blocked small{color:var(--bad)}
+.aday.off,.aday.past{background:var(--paper)}.aday.off b,.aday.past b{color:var(--muted)}
+.aday[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-3px;background:var(--tint)}
+.panel-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;justify-content:space-between}
+.panel-head .f{flex:0 1 190px}
+.sched-row{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.sched-row b{font-variant-numeric:tabular-nums}
+.sched-row .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sched-row .btn{min-height:38px;padding:5px 12px;font-size:14px}
+@media (max-width:520px){.sched-row{grid-template-columns:minmax(0,1fr) auto}.sched-row .who{grid-column:1 / -1;order:3}}
+.panel textarea.in{min-height:200px;font-size:14px}
+.foot{margin-top:18px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+</style>
+<main id="viewAdmin" class="wrap" hidden>
+  <div class="admin-head">
+    <div><h1>Lead desk</h1></div>
+    <div class="who" id="whoBar" hidden><span id="whoText"></span><button type="button" class="btn" id="signOut">Sign out</button></div>
+  </div>
+  <p class="msg" id="adminNote" role="status"></p>
+
+  <section class="panel gate" id="admGate" aria-labelledby="gateH">
+    <h2 id="gateH">Staff sign-in</h2>
+    <p class="msg" id="gateInfo">Loading the team list…</p>
+    <div id="gateSetup" hidden>
+      <div class="f"><label for="suName">Your name</label><input class="in" id="suName" maxlength="60" autocomplete="off"></div>
+      <div class="f"><label for="suPin">Choose a PIN (4 to 6 digits)</label><input class="in" id="suPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <div class="f"><label for="suPin2">Repeat the PIN</label><input class="in" id="suPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <div class="f"><label for="suKey">Setup key</label><input class="in" id="suKey" type="password" maxlength="200" autocomplete="off"><span class="msg">The setup key is the SETUP_KEY value saved in the hosting settings. Only the site owner has it.</span></div>
+      <div class="row"><button type="button" class="btn primary" id="suSave">Create admin login</button><button type="button" class="btn" id="suBack" hidden>Back to sign-in</button></div>
+    </div>
+    <div id="gateLogin" hidden>
+      <div class="f"><label for="liWho">Your name</label><input class="in" id="liWho" maxlength="60" autocomplete="username"></div>
+      <div class="f"><label for="liPin">PIN</label><input class="in" id="liPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <div class="row"><button type="button" class="btn primary" id="liGo">Sign in</button><button type="button" class="btn" id="liForgot">Forgot admin PIN</button></div>
+    </div>
+    <p class="msg" id="gateMsg" role="alert"></p>
+  </section>
+
+  <div id="admApp" hidden>
+  <nav class="subtabs" aria-label="Admin sections">
+    <a href="#admin" id="subHome" aria-current="page">Today</a>
+    <a href="#leads" id="subEnq">Leads</a>
+    <a href="#tasks" id="subTasks">Tasks</a>
+    <a href="#slots" id="subSlots">Slot calendar</a>
+    <a href="#team" id="subTeam">Team</a>
+    <a href="#terms" id="subTerms">Consent terms</a>
+  </nav>
+
+  <div id="admHome">
+    <div class="tiles" id="homeTiles"></div>
+    <div class="slotgrid">
+      <section class="panel" aria-labelledby="hcH"><h2 id="hcH">Calls booked today</h2><div id="homeCalls"></div></section>
+      <section class="panel" aria-labelledby="hfH"><h2 id="hfH">Follow-ups due</h2><div id="homeFollow"></div></section>
+      <section class="panel" aria-labelledby="htH"><h2 id="htH">Open tasks</h2><div id="homeTasks"></div></section>
+    </div>
+    <section class="panel adm-only" style="margin-top:16px" aria-labelledby="hteamH">
+      <h2 id="hteamH">Team summary</h2>
+      <div class="tablebox"><table class="mini">
+        <thead><tr><th>Employee</th><th>Leads</th><th>New</th><th>Follow-ups due</th><th>Open tasks</th><th>Calls in 7 days</th></tr></thead>
+        <tbody id="homeTeam"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div id="admEnq" hidden>
+
+  <div class="tiles" id="tiles">
+    <div class="tile"><b id="tTotal">0</b><span>Total enquiries</span></div>
+    <div class="tile"><b id="tDdq">0</b><span>DDQ &amp; Compliance</span></div>
+    <div class="tile"><b id="tInc">0</b><span>Incorporation</span></div>
+    <div class="tile"><b id="tMerger">0</b><span>Merger or Shifting</span></div>
+    <div class="tile hot"><b id="tNew">0</b><span>Awaiting first response</span></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="f grow"><label for="q">Search ARN, name, city or phone</label><input class="in" id="q" type="search" autocomplete="off"></div>
+    <div class="f"><label for="fSvc">Service</label><select class="in" id="fSvc"><option value="">All services</option><option value="ddq">DDQ &amp; Compliance</option><option value="inc">Incorporation</option><option value="merger">Merger or Shifting</option></select></div>
+    <div class="f"><label for="fStatus">Status</label><select class="in" id="fStatus"><option value="">All statuses</option></select></div>
+    <div class="f"><label for="fContact">Preferred contact</label><select class="in" id="fContact"><option value="">All</option><option value="date">Date and time chosen</option><option value="none">No preference</option></select></div>
+    <div class="f"><label for="fContactDate">Preferred date</label><input class="in" id="fContactDate" type="date"></div>
+    <div class="f"><label for="fOwner">Owner</label><select class="in" id="fOwner"></select></div>
+    <button type="button" class="btn" id="csvBtn">Copy list as CSV</button>
+    <button type="button" class="btn" id="xlsxBtn" hidden>Export to Excel (.xlsx)</button>
+    <p class="msg" id="xlsxMsg" role="status" style="flex:1 1 100%;min-height:0"></p>
+  </div>
+
+  <div class="board" id="board">
+    <div class="tablebox">
+      <table>
+        <thead id="leadHead"><tr><th><button type="button" class="thbtn" data-sort="ref">Ref</button></th><th><button type="button" class="thbtn" data-sort="received">Received</button></th><th><button type="button" class="thbtn" data-sort="arn">ARN</button></th><th><button type="button" class="thbtn" data-sort="name">MFD</button></th><th><button type="button" class="thbtn" data-sort="city">City</button></th><th><button type="button" class="thbtn" data-sort="svc">Services</button></th><th><button type="button" class="thbtn" data-sort="contact">Preferred contact</button></th><th><button type="button" class="thbtn" data-sort="owner">Owner</button></th><th><button type="button" class="thbtn" data-sort="status">Status</button></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="9" class="empty">Loading enquiries…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="csvbox" id="csvBox" hidden>
+    <div class="f"><label for="csvText">Copy was blocked here. Select this text and copy it.</label><textarea class="in" id="csvText" readonly></textarea></div>
+  </div>
+
+  <div class="foot">
+    <span>Leads are visible only to people signed in with a team login. Slot settings, consent terms and logins can be changed by admins.</span>
+    <span class="row adm-only"><span class="msg" id="sampleMsg"></span><button type="button" class="btn" id="loadSamples">Load sample data</button><button type="button" class="btn danger" id="clearSamples" hidden>Remove sample entries</button></span>
+  </div>
+  </div>
+
+  <div id="admLead" hidden>
+    <section class="detail" id="detail" hidden aria-label="Lead page"></section>
+  </div>
+
+  <div id="admSlots" hidden>
+    <div class="slotgrid">
+      <section class="panel" aria-labelledby="acalH">
+        <div class="panel-head">
+          <h2 id="acalH">Slot calendar</h2>
+          <div class="row"><button type="button" class="cal-nav" id="acalPrev" aria-label="Previous month">‹</button><b class="acal-title" id="acalTitle" aria-live="polite"></b><button type="button" class="cal-nav" id="acalNext" aria-label="Next month">›</button></div>
+        </div>
+        <div class="acal" id="acalGrid"></div>
+        <p class="msg">Tap a date to manage its one-hour slots. Each date shows whether it is open, blocked or off, and how many calls are booked.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="schedH">
+        <div class="panel-head">
+          <h2 id="schedH">Choose a date</h2>
+          <button type="button" class="btn adm-only" id="dayBlock" hidden>Block this day</button>
+        </div>
+        <p class="msg" id="schedMsg" role="status"></p>
+        <div id="schedList"></div>
+      </section>
+    </div>
+
+    <section class="panel adm-only" id="setPanel" aria-labelledby="setH" style="margin-top:16px">
+      <h2 id="setH">Weekly pattern</h2>
+      <p class="msg">These rules decide which days and one-hour slots the form offers. Use the calendar above to block a single date or close a single slot.</p>
+      <fieldset><div class="legend">Working days</div>
+        <div class="opts" id="setDays"></div></fieldset>
+      <fieldset><div class="legend">One-hour slots offered (IST)</div>
+        <div class="opts" id="setHours"></div></fieldset>
+      <div class="grid2">
+        <div class="f"><label for="setPer">Calls per slot</label><input class="in" id="setPer" type="number" min="1" max="20" step="1" inputmode="numeric"></div>
+        <div class="f"><label for="setAhead">Booking open for next (days)</label><input class="in" id="setAhead" type="number" min="1" max="90" step="1" inputmode="numeric"></div>
+      </div>
+      <div class="row"><button type="button" class="btn primary" id="setSave">Save weekly pattern</button><p class="msg" id="setMsg" role="status"></p></div>
+    </section>
+  </div>
+
+  <div id="admTerms" hidden>
+    <section class="panel" id="termsPanel" aria-labelledby="termsH" style="margin-top:16px">
+      <h2 id="termsH">Consent terms</h2>
+      <div class="f"><label for="setTerms">Terms shown on the form above the consent tick box (one point per line)</label><textarea class="in" id="setTerms" maxlength="4000"></textarea>
+        <p class="msg" id="termsVer"></p></div>
+      <div class="row"><button type="button" class="btn primary" id="termsSave">Save consent terms</button><p class="msg" id="termsMsg" role="status"></p></div>
+    </section>
+  </div>
+
+  <div id="admTasks" hidden>
+    <section class="panel" style="margin-top:16px" aria-labelledby="tkH">
+      <h2 id="tkH">Add a task</h2>
+      <div class="grid2">
+        <div class="f"><label for="tkTitle">Task</label><input class="in" id="tkTitle" maxlength="160" autocomplete="off"></div>
+        <div class="f"><label for="tkWho">Assigned to</label><select class="in" id="tkWho"></select></div>
+        <div class="f"><label for="tkDue">Due date</label><input class="in" id="tkDue" type="date"></div>
+        <div class="f"><label for="tkLead">Linked lead (optional)</label><select class="in" id="tkLead"></select></div>
+      </div>
+      <div class="f"><label for="tkNotes">Notes</label><input class="in" id="tkNotes" maxlength="400" autocomplete="off"></div>
+      <div class="row"><button type="button" class="btn primary" id="tkAdd">Add task</button><p class="msg" id="tkMsg" role="status"></p></div>
+    </section>
+    <div class="toolbar" style="margin-top:16px">
+      <div class="f"><label for="tfWho">Tasks of</label><select class="in" id="tfWho"></select></div>
+      <div class="f"><label for="tfState">Show</label><select class="in" id="tfState"><option value="open">Open tasks</option><option value="done">Completed tasks</option><option value="">All tasks</option></select></div>
+    </div>
+    <section class="panel" aria-label="Task list"><div id="taskList"></div></section>
+  </div>
+
+  <div id="admTeam" hidden>
+    <section class="panel" style="margin-top:16px" aria-labelledby="tmH">
+      <h2 id="tmH">Team logins</h2>
+      <p class="msg">Each person signs in to this portal with their name and PIN. Five wrong PINs lock a login for 15 minutes, and changing a PIN signs that person out everywhere. Everyone signed in sees all leads and can pick or update any of them, and each call, note and change carries that person's name. Admins also manage logins, slot settings, consent terms and deleting leads.</p>
+      <div id="teamList"></div>
+      <p class="msg" id="teamMsg" role="status"></p>
+    </section>
+    <div class="slotgrid">
+      <section class="panel" aria-labelledby="tmAddH">
+        <h2 id="tmAddH">Add a login</h2>
+        <div class="f"><label for="tmName">Name</label><input class="in" id="tmName" maxlength="60" autocomplete="off"></div>
+        <div class="grid2">
+          <div class="f"><label for="tmRole">Role</label><select class="in" id="tmRole"><option>Employee</option><option>Admin</option></select></div>
+          <div class="f"><label for="tmPin">PIN (4 to 6 digits)</label><input class="in" id="tmPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        </div>
+        <div class="row"><button type="button" class="btn primary" id="tmAdd">Add login</button><p class="msg" id="tmAddMsg" role="status"></p></div>
+      </section>
+      <section class="panel" aria-labelledby="tmEditH">
+        <h2 id="tmEditH">Change a login</h2>
+        <div class="f"><label for="tmWho">Person</label><select class="in" id="tmWho"></select></div>
+        <div class="grid2">
+          <div class="f"><label for="tmNewRole">Role</label><select class="in" id="tmNewRole"><option value="">Keep as it is</option><option>Employee</option><option>Admin</option></select></div>
+          <div class="f"><label for="tmNewPin">New PIN (leave blank to keep)</label><input class="in" id="tmNewPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        </div>
+        <div class="row"><button type="button" class="btn primary" id="tmEdit">Save change</button><p class="msg" id="tmEditMsg" role="status"></p></div>
+      </section>
+      <section class="panel" aria-labelledby="tmMoveH">
+        <h2 id="tmMoveH">Transfer all leads</h2>
+        <div class="grid2">
+          <div class="f"><label for="tmFrom">From</label><select class="in" id="tmFrom"></select></div>
+          <div class="f"><label for="tmTo">To</label><select class="in" id="tmTo"></select></div>
+        </div>
+        <div class="row"><button type="button" class="btn primary" id="tmMove">Transfer leads</button><p class="msg" id="tmMoveMsg" role="status"></p></div>
+      </section>
+    </div>
+  </div>
+  </div>
+</main>
+
+<script type="application/json" id="sampleData">{"leads":[{"ref":"TELS-S0001","sample":true,"createdAt":"@I-1T10:42","updatedAt":"@I-1T10:42","arn":"900101","name":"Aravali Wealth Services","phone":"9000000101","email":"office@aravaliwealths.example","city":"KOTA","detailsSource":"AMFI data, confirmed","svc":["ddq"],"message":"We have received the due diligence questionnaire from two AMCs and need help in completing it with supporting records.","contactDate":"@D+0","contactHour":11,"consent":{"given":true,"at":"@I-1T10:42","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Contacted","ownerId":"@A.id","assignedTo":"@A.name","followUp":"@D+2","adminNotes":"","ddq":{"aum":86,"clients":640,"subBroker":"Yes","subBrokers":4,"employees":7,"platforms":["NSE","BSE"],"backOffice":"Sample Back Office A","familyArn":"Yes","familyArnNos":"900121","riskProfiling":"Done for some clients","other":"DDQ received from two AMCs, due this month"},"calls":[{"id":"s1a","at":"@L-1T15:10","by":"@A.name","outcome":"Not reachable","notes":"Rang twice, no answer.","nextFollowUp":"","statusAfter":"New","loggedAt":"@I-1T15:10"},{"id":"s1b","at":"@L-1T17:30","by":"@A.name","outcome":"Connected: discussed","notes":"Explained how we help with the DDQ. Two AMC questionnaires are due this month.","nextFollowUp":"@D+2","statusAfter":"Contacted","loggedAt":"@I-1T17:30"}],"notes":[{"id":"s1n","at":"@I-1T17:35","by":"@A.name","text":"Send the DDQ document checklist on WhatsApp before the next call."}],"history":[{"at":"@I-1T17:31","by":"@A.name","text":"Status changed from New to Contacted"}]},{"ref":"TELS-S0002","sample":true,"createdAt":"@I-1T11:06","updatedAt":"@I-1T11:06","arn":"900103","name":"Pink City Investments","phone":"9000000103","email":"office@pinkcityinvest.example","city":"JAIPUR","detailsSource":"AMFI data, edited by MFD","svc":["inc"],"message":"Currently an individual ARN. Planning to move the business into a private limited company with my son as second director.","contactDate":"@D+0","contactHour":11,"consent":{"given":true,"at":"@I-1T11:06","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"New","ownerId":"@E1.id","assignedTo":"@E1.name","followUp":"","adminNotes":"","inc":{"type":"Private Ltd","other":""},"transfers":[{"at":"@I-1T17:40","from":"","to":"@E1.name","by":"@A.name","note":"Incorporation leads go to @E1.name"}]},{"ref":"TELS-S0003","sample":true,"createdAt":"@I-1T11:35","updatedAt":"@I-1T11:35","arn":"900104","name":"Sabarmati Money Managers","phone":"9000000104","email":"office@sabarmatimoney.example","city":"AHMEDABAD","detailsSource":"AMFI data, confirmed","svc":["merger"],"message":"Father and spouse hold separate ARNs. Want to bring both under one ARN.","contactDate":"@D+1","contactHour":15,"consent":{"given":true,"at":"@I-1T11:35","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Follow-up","ownerId":"@E2.id","assignedTo":"@E2.name","followUp":"@D+0","adminNotes":"","merger":{"familyArnCount":2,"familyArnNos":["900181","900182"],"platforms":["BSE","MFU"],"hasEntity":"No","entityType":""},"calls":[{"id":"s3a","at":"@L-1T16:20","by":"@A.name","outcome":"Call back requested","notes":"Busy at the event. Asked for a call after collecting the AUM split of both family ARNs.","nextFollowUp":"@D+0","statusAfter":"Follow-up","loggedAt":"@I-1T16:20"}],"transfers":[{"at":"@I-1T16:40","from":"@A.name","to":"@E2.name","by":"@A.name","note":"@E2.name handles ARN merger cases"}],"notes":[{"id":"s3n","at":"@I-1T16:45","by":"@E2.name","text":"Father and spouse ARNs. Check which ARN holds more AUM before suggesting the surviving ARN."}]},{"ref":"TELS-S0004","sample":true,"createdAt":"@I-1T12:18","updatedAt":"@I-1T12:18","arn":"900106","name":"Deccan Mutual Fund Distributors","phone":"9000000106","email":"office@deccanmutualfu.example","city":"PUNE","detailsSource":"AMFI data, confirmed","svc":["ddq","inc","merger"],"message":"Looking at a full restructuring: two family ARNs to be merged into a new LLP, and DDQ readiness for the merged entity.","contactDate":"@D+0","contactHour":11,"consent":{"given":true,"at":"@I-1T12:18","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"New","ownerId":"@A.id","assignedTo":"@A.name","followUp":"","adminNotes":"","ddq":{"aum":212,"clients":1850,"subBroker":"Yes","subBrokers":11,"employees":16,"platforms":["NSE","BSE","MFU"],"backOffice":"Sample Back Office B","familyArn":"Yes","familyArnNos":"900131, 900132","riskProfiling":"Done for all clients","other":""},"inc":{"type":"LLP","other":""},"merger":{"familyArnCount":2,"familyArnNos":["900131","900132"],"platforms":["NSE","BSE"],"hasEntity":"No","entityType":""},"notes":[{"id":"s4n","at":"@I-1T12:30","by":"@A.name","text":"Large lead: about 212 crore AUM and 11 sub-brokers. Wants all three services together."}]},{"ref":"TELS-S0005","sample":true,"createdAt":"@I-1T12:50","updatedAt":"@I-1T12:50","arn":"900105","name":"Narmada Fin Services","phone":"9000000105","email":"office@narmadafinserv.example","city":"INDORE","detailsSource":"AMFI data, confirmed","svc":["ddq"],"message":"","contactDate":"@D+2","contactHour":10,"consent":{"given":true,"at":"@I-1T12:50","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Proposal sent","ownerId":"@E1.id","assignedTo":"@E1.name","followUp":"@D-1","adminNotes":"","ddq":{"aum":34,"clients":310,"subBroker":"No","subBrokers":null,"employees":2,"platforms":["BSE"],"backOffice":"","familyArn":"No","familyArnNos":"","riskProfiling":"Not done","other":"No written SOPs yet"},"calls":[{"id":"s5a","at":"@L-1T13:45","by":"@E1.name","outcome":"Connected: discussed","notes":"No written SOPs. Interested in a compliance starter package.","nextFollowUp":"","statusAfter":"Contacted","loggedAt":"@I-1T13:45"},{"id":"s5b","at":"@L-1T14:35","by":"@E1.name","outcome":"Proposal shared","notes":"Proposal sent by email. Will review with partner.","nextFollowUp":"@D-1","statusAfter":"Proposal sent","loggedAt":"@I-1T14:35"}],"transfers":[{"at":"@I-1T13:30","from":"@A.name","to":"@E1.name","by":"@A.name","note":""}],"history":[{"at":"@I-1T13:46","by":"@E1.name","text":"Status changed from New to Contacted"}]},{"ref":"TELS-S0006","sample":true,"createdAt":"@I-1T13:32","updatedAt":"@I-1T13:32","arn":"900108","name":"Gomti Financial Services","phone":"9000000108","email":"office@gomtifinancial.example","city":"LUCKNOW","detailsSource":"AMFI data, confirmed","svc":["inc"],"message":"Two brothers working under one individual ARN. Want to know whether a partnership firm or an LLP is better.","contactDate":"@D+1","contactHour":12,"consent":{"given":true,"at":"@I-1T13:32","updates":false,"termsVersion":"Draft 1","withdrawnAt":"@I-1T18:00"},"status":"New","ownerId":"","assignedTo":"","followUp":"","adminNotes":"","inc":{"type":"Partnership firm","other":""}},{"ref":"TELS-S0007","sample":true,"createdAt":"@I-1T14:11","updatedAt":"@I-1T14:11","arn":"900110","name":"Tapi Fin Corp","phone":"9000000110","email":"office@tapifincorp.example","city":"SURAT","detailsSource":"AMFI data, confirmed","svc":["ddq","merger"],"message":"Shifting my mother's ARN business to the corporate ARN. Need the process and timeline.","contactDate":"@D+3","contactHour":17,"consent":{"given":true,"at":"@I-1T14:11","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Converted","ownerId":"@A.id","assignedTo":"@A.name","followUp":"","adminNotes":"","ddq":{"aum":128,"clients":990,"subBroker":"Yes","subBrokers":6,"employees":9,"platforms":["NSE","MFU"],"backOffice":"Sample Back Office A","familyArn":"Yes","familyArnNos":"900141","riskProfiling":"Done for some clients","other":""},"merger":{"familyArnCount":1,"familyArnNos":["900141"],"platforms":["NSE"],"hasEntity":"Yes","entityType":"Private Ltd"},"calls":[{"id":"s7a","at":"@L-1T14:20","by":"@A.name","outcome":"Connected: discussed","notes":"Explained the ARN shifting process and timeline.","nextFollowUp":"","statusAfter":"Contacted","loggedAt":"@I-1T14:20"},{"id":"s7b","at":"@L-1T15:00","by":"@A.name","outcome":"Meeting fixed","notes":"Met at the stall with family member.","nextFollowUp":"","statusAfter":"Follow-up","loggedAt":"@I-1T15:00"},{"id":"s7c","at":"@L-1T15:40","by":"@A.name","outcome":"Connected: discussed","notes":"Engagement confirmed at the stall.","nextFollowUp":"","statusAfter":"Converted","loggedAt":"@I-1T15:40"}],"notes":[{"id":"s7n","at":"@I-1T15:45","by":"@A.name","text":"Start with the DDQ review, then the ARN shifting paperwork."}]},{"ref":"TELS-S0008","sample":true,"createdAt":"@I-1T15:00","updatedAt":"@I-1T15:00","arn":"900199","name":"Satpura Investment Services","phone":"9000000199","email":"","city":"JABALPUR","detailsSource":"Manual entry","svc":[],"message":"Not sure which service fits. Please call to explain what an AMC checks during due diligence of a distributor.","contactDate":"","contactHour":null,"consent":{"given":true,"at":"@I-1T15:00","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"New","ownerId":"","assignedTo":"","followUp":"","adminNotes":""},{"ref":"TELS-S0009","sample":true,"createdAt":"@I-1T15:48","updatedAt":"@I-1T15:48","arn":"900111","name":"Mewar Investments","phone":"9000000111","email":"office@mewarinvestmen.example","city":"UDAIPUR","detailsSource":"AMFI data, confirmed","svc":["inc"],"message":"","contactDate":"@D+4","contactHour":14,"consent":{"given":true,"at":"@I-1T15:48","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Proposal sent","ownerId":"@E2.id","assignedTo":"@E2.name","followUp":"@D+4","adminNotes":"","inc":{"type":"Any other","other":"One Person Company"},"calls":[{"id":"s9a","at":"@L-1T16:05","by":"@E2.name","outcome":"Proposal shared","notes":"Only collecting information for now. Shared the One Person Company note.","nextFollowUp":"@D+4","statusAfter":"Proposal sent","loggedAt":"@I-1T16:05"}],"transfers":[{"at":"@I-1T16:00","from":"@A.name","to":"@E2.name","by":"@A.name","note":""}]},{"ref":"TELS-S0010","sample":true,"createdAt":"@I-1T17:17","updatedAt":"@I-1T17:17","arn":"900112","name":"Vindhya Money Mart","phone":"9000000112","email":"office@vindhyamoneyma.example","city":"NAGPUR","detailsSource":"AMFI data, edited by MFD","svc":["ddq"],"message":"Need a review of our sub-broker records and client risk profiling before the next AMC due diligence.","contactDate":"@D+1","contactHour":15,"consent":{"given":true,"at":"@I-1T17:17","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Contacted","ownerId":"@E1.id","assignedTo":"@E1.name","followUp":"@D+1","adminNotes":"","ddq":{"aum":57,"clients":480,"subBroker":"Yes","subBrokers":2,"employees":4,"platforms":["BSE","MFU"],"backOffice":"Sample Back Office C","familyArn":"No","familyArnNos":"","riskProfiling":"Done for all clients","other":"Sub-broker agreements not updated"},"calls":[{"id":"s10a","at":"@L-1T18:05","by":"@E1.name","outcome":"Connected: discussed","notes":"Wants a review of sub-broker agreements. Call again with fee details.","nextFollowUp":"@D+1","statusAfter":"Contacted","loggedAt":"@I-1T18:05"}],"notes":[{"id":"s10n","at":"@I-1T18:10","by":"@E1.name","text":"Sub-broker agreements are old format. Carry the sample agreement on the next call."}]},{"ref":"TELS-S0011","sample":true,"createdAt":"@I-1T11:05","updatedAt":"@I-1T11:05","arn":"900107","name":"Malwa Investments","phone":"9000000107","email":"office@malwainvestmen.example","city":"BHOPAL","detailsSource":"AMFI data, confirmed","svc":["ddq"],"message":"DDQ received from one AMC. Need help with the risk profiling section.","contactDate":"@D+0","contactHour":15,"consent":{"given":true,"at":"@I-1T11:05","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Contacted","ownerId":"@E2.id","assignedTo":"@E2.name","followUp":"@D+1","adminNotes":"","ddq":{"aum":45,"clients":390,"subBroker":"No","subBrokers":null,"employees":3,"platforms":["BSE"],"backOffice":"Sample Back Office B","familyArn":"No","familyArnNos":"","riskProfiling":"Done for some clients","other":""},"calls":[{"id":"s11a","at":"@L-1T17:00","by":"@E2.name","outcome":"Connected: discussed","notes":"Will share the AMC questionnaire by email.","nextFollowUp":"@D+1","statusAfter":"Contacted","loggedAt":"@I-1T17:00"}],"transfers":[{"at":"@I-1T12:00","from":"","to":"@E2.name","by":"@A.name","note":""}]},{"ref":"TELS-S0012","sample":true,"createdAt":"@I-1T11:40","updatedAt":"@I-1T11:40","arn":"900109","name":"Sahyadri Investment Services","phone":"9000000109","email":"office@sahyadriinvest.example","city":"NASHIK","detailsSource":"AMFI data, confirmed","svc":["inc","merger"],"message":"Want to form an LLP and shift the individual ARN business into it.","contactDate":"@D+1","contactHour":10,"consent":{"given":true,"at":"@I-1T11:40","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Follow-up","ownerId":"@E1.id","assignedTo":"@E1.name","followUp":"@D+0","adminNotes":"","inc":{"type":"LLP","other":""},"merger":{"familyArnCount":1,"familyArnNos":["900151"],"platforms":["NSE","BSE"],"hasEntity":"No","entityType":""},"calls":[{"id":"s12a","at":"@L-1T16:50","by":"@E1.name","outcome":"Call back requested","notes":"Travelling. Asked to call tomorrow.","nextFollowUp":"@D+0","statusAfter":"Follow-up","loggedAt":"@I-1T16:50"}],"transfers":[{"at":"@I-1T12:05","from":"","to":"@E1.name","by":"@A.name","note":""}]},{"ref":"TELS-S0013","sample":true,"createdAt":"@I-1T12:15","updatedAt":"@I-1T12:15","arn":"900113","name":"Girnar Fin Services","phone":"9000000113","email":"office@girnarfinservi.example","city":"RAJKOT","detailsSource":"AMFI data, confirmed","svc":["ddq"],"message":"","contactDate":"@D+0","contactHour":16,"consent":{"given":true,"at":"@I-1T12:15","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"New","ownerId":"","assignedTo":"","followUp":"","adminNotes":"","ddq":{"aum":22,"clients":180,"subBroker":"No","subBrokers":null,"employees":1,"platforms":["MFU"],"backOffice":"","familyArn":"No","familyArnNos":"","riskProfiling":"Not done","other":""}},{"ref":"TELS-S0014","sample":true,"createdAt":"@I-1T12:50","updatedAt":"@I-1T12:50","arn":"900114","name":"Kaveri Money Mart","phone":"9000000114","email":"office@kaverimoneymar.example","city":"MYSURU","detailsSource":"AMFI data, confirmed","svc":["merger"],"message":"Two family ARNs to be merged under my ARN.","contactDate":"@D+2","contactHour":11,"consent":{"given":true,"at":"@I-1T12:50","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Proposal sent","ownerId":"@E2.id","assignedTo":"@E2.name","followUp":"@D+3","adminNotes":"","merger":{"familyArnCount":2,"familyArnNos":["900161","900162"],"platforms":["BSE","MFU"],"hasEntity":"Yes","entityType":"Partnership firm"},"calls":[{"id":"s14a","at":"@L-1T15:20","by":"@E2.name","outcome":"Proposal shared","notes":"Explained the merger steps. Fee proposal sent on WhatsApp.","nextFollowUp":"@D+3","statusAfter":"Proposal sent","loggedAt":"@I-1T15:20"}],"transfers":[{"at":"@I-1T13:00","from":"","to":"@E2.name","by":"@A.name","note":""}]},{"ref":"TELS-S0015","sample":true,"createdAt":"@I-1T13:20","updatedAt":"@I-1T13:20","arn":"900115","name":"Shivalik Investments","phone":"9000000115","email":"office@shivalikinvest.example","city":"DEHRADUN","detailsSource":"AMFI data, confirmed","svc":["inc"],"message":"","contactDate":"","contactHour":null,"consent":{"given":true,"at":"@I-1T13:20","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Closed","ownerId":"@A.id","assignedTo":"@A.name","followUp":"","adminNotes":"","inc":{"type":"Private Ltd","other":""},"calls":[{"id":"s15a","at":"@L-1T16:30","by":"@A.name","outcome":"Not interested","notes":"Already working with a company secretary. No requirement now.","nextFollowUp":"","statusAfter":"Closed","loggedAt":"@I-1T16:30"}]},{"ref":"TELS-S0016","sample":true,"createdAt":"@I-1T14:10","updatedAt":"@I-1T14:10","arn":"900116","name":"Brahmaputra Fin Corp","phone":"9000000116","email":"office@brahmaputrafin.example","city":"GUWAHATI","detailsSource":"AMFI data, confirmed","svc":["ddq","inc"],"message":"Looking for one team to handle both DDQ and private limited company formation.","contactDate":"","contactHour":null,"consent":{"given":true,"at":"@I-1T14:10","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"New","ownerId":"@E1.id","assignedTo":"@E1.name","followUp":"","adminNotes":"","ddq":{"aum":98,"clients":720,"subBroker":"Yes","subBrokers":3,"employees":6,"platforms":["NSE","BSE"],"backOffice":"Sample Back Office A","familyArn":"No","familyArnNos":"","riskProfiling":"Done for all clients","other":""},"inc":{"type":"Private Ltd","other":""},"transfers":[{"at":"@I-1T14:30","from":"","to":"@E1.name","by":"@A.name","note":""}]},{"ref":"TELS-S0017","sample":true,"createdAt":"@I-1T15:05","updatedAt":"@I-1T15:05","arn":"900117","name":"Konkan Investment Services","phone":"9000000117","email":"office@konkaninvestme.example","city":"PANAJI","detailsSource":"AMFI data, confirmed","svc":["ddq"],"message":"","contactDate":"@D+2","contactHour":12,"consent":{"given":true,"at":"@I-1T15:05","updates":true,"termsVersion":"Draft 1","withdrawnAt":""},"status":"New","ownerId":"","assignedTo":"","followUp":"","adminNotes":"","ddq":{"aum":15,"clients":120,"subBroker":"No","subBrokers":null,"employees":1,"platforms":["BSE"],"backOffice":"","familyArn":"No","familyArnNos":"","riskProfiling":"Not done","other":""}},{"ref":"TELS-S0018","sample":true,"createdAt":"@I-1T15:50","updatedAt":"@I-1T15:50","arn":"900118","name":"Thar Wealth Services","phone":"9000000118","email":"office@tharwealthserv.example","city":"JODHPUR","detailsSource":"AMFI data, confirmed","svc":["merger"],"message":"Shift spouse ARN business to my ARN.","contactDate":"","contactHour":null,"consent":{"given":true,"at":"@I-1T15:50","updates":false,"termsVersion":"Draft 1","withdrawnAt":""},"status":"Converted","ownerId":"@E2.id","assignedTo":"@E2.name","followUp":"","adminNotes":"","merger":{"familyArnCount":1,"familyArnNos":["900171"],"platforms":["NSE"],"hasEntity":"No","entityType":""},"calls":[{"id":"s18a","at":"@L-1T16:40","by":"@E2.name","outcome":"Meeting fixed","notes":"Met at the stall.","nextFollowUp":"","statusAfter":"Follow-up","loggedAt":"@I-1T16:40"},{"id":"s18b","at":"@L-1T18:20","by":"@E2.name","outcome":"Connected: discussed","notes":"Confirmed the engagement. Documents to be collected this week.","nextFollowUp":"","statusAfter":"Converted","loggedAt":"@I-1T18:20"}],"transfers":[{"at":"@I-1T16:00","from":"","to":"@E2.name","by":"@A.name","note":""}]}],"tasks":[{"id":"tS01","sample":true,"title":"Send DDQ document checklist","notes":"","due":"@D+0","leadRef":"TELS-S0001","leadName":"Aravali Wealth Services","assigneeId":"@A.id","assigneeName":"@A.name","status":"Open","createdBy":"@A.name","createdById":"@A.id","createdAt":"@I-1T17:36","doneAt":"","doneBy":""},{"id":"tS02","sample":true,"title":"Follow-up call: Sabarmati Money Managers","notes":"","due":"@D+0","leadRef":"TELS-S0003","leadName":"Sabarmati Money Managers","assigneeId":"@E2.id","assigneeName":"@E2.name","status":"Open","createdBy":"@A.name","createdById":"@A.id","createdAt":"@I-1T16:22","doneAt":"","doneBy":""},{"id":"tS03","sample":true,"title":"Follow-up call: Narmada Fin Services","notes":"Ask whether the partner has reviewed the proposal.","due":"@D-1","leadRef":"TELS-S0005","leadName":"Narmada Fin Services","assigneeId":"@E1.id","assigneeName":"@E1.name","status":"Open","createdBy":"@E1.name","createdById":"@E1.id","createdAt":"@I-1T14:37","doneAt":"","doneBy":""},{"id":"tS04","sample":true,"title":"Prepare incorporation fee note","notes":"","due":"@D+1","leadRef":"TELS-S0002","leadName":"Pink City Investments","assigneeId":"@E1.id","assigneeName":"@E1.name","status":"Open","createdBy":"@A.name","createdById":"@A.id","createdAt":"@I-1T17:42","doneAt":"","doneBy":""},{"id":"tS05","sample":true,"title":"Collect AUM split of both family ARNs","notes":"","due":"@D+2","leadRef":"TELS-S0003","leadName":"Sabarmati Money Managers","assigneeId":"@E2.id","assigneeName":"@E2.name","status":"Open","createdBy":"@E2.name","createdById":"@E2.id","createdAt":"@I-1T16:46","doneAt":"","doneBy":""},{"id":"tS06","sample":true,"title":"Share engagement letter","notes":"","due":"@D-1","leadRef":"TELS-S0007","leadName":"Tapi Fin Corp","assigneeId":"@A.id","assigneeName":"@A.name","status":"Done","createdBy":"@A.name","createdById":"@A.id","createdAt":"@I-1T15:46","doneAt":"@I-1T16:30","doneBy":"@A.name"},{"id":"tS07","sample":true,"title":"Assign new stall leads to the team","notes":"","due":"@D+0","leadRef":"","leadName":"","assigneeId":"@A.id","assigneeName":"@A.name","status":"Open","createdBy":"@A.name","createdById":"@A.id","createdAt":"@I-1T18:30","doneAt":"","doneBy":""},{"id":"tS08","sample":true,"title":"Follow-up call: Sahyadri Investment Services","notes":"","due":"@D+0","leadRef":"TELS-S0012","leadName":"Sahyadri Investment Services","assigneeId":"@E1.id","assigneeName":"@E1.name","status":"Open","createdBy":"@E1.name","createdById":"@E1.id","createdAt":"@I-1T16:52","doneAt":"","doneBy":""},{"id":"tS09","sample":true,"title":"Send merger process note","notes":"","due":"@D+3","leadRef":"TELS-S0014","leadName":"Kaveri Money Mart","assigneeId":"@E2.id","assigneeName":"@E2.name","status":"Open","createdBy":"@E2.name","createdById":"@E2.id","createdAt":"@I-1T15:22","doneAt":"","doneBy":""},{"id":"tS10","sample":true,"title":"Update call records for the day","notes":"","due":"","leadRef":"","leadName":"","assigneeId":"@E1.id","assigneeName":"@E1.name","status":"Open","createdBy":"@A.name","createdById":"@A.id","createdAt":"@I-1T18:35","doneAt":"","doneBy":""},{"id":"tS11","sample":true,"title":"Send ARN shifting checklist","notes":"","due":"@D-1","leadRef":"TELS-S0018","leadName":"Thar Wealth Services","assigneeId":"@E2.id","assigneeName":"@E2.name","status":"Done","createdBy":"@E2.name","createdById":"@E2.id","createdAt":"@I-1T18:22","doneAt":"@I-1T19:10","doneBy":"@E2.name"}]}</script>
+<script src="site.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (v) {
+    return String(v === null || v === undefined ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  function setMsg(sel, text, kind) { var el = $(sel); if (!el) return; el.textContent = text || ""; el.dataset.kind = kind || ""; }
+
+  /* ---------- ARN lookup ----------
+     Sample records use the same field names as the AMFI distributor-agent API
+     (ARN, ARNHolderName, City, TelephoneNumber_O, Email). On live hosting, replace the body of
+     lookupArn with a call to your own server route that reads
+     https://www.amfiindia.com/api/distributor-agent?strOpt=ALL&search=[ARN]&page=1&pageSize=50
+     and returns the record whose ARN matches exactly. */
+  function lookupArn(arn) { return window.site.lookupArn(arn); }
+  function normArn(v) { return String(v || "").replace(/\D/g, ""); }
+
+  /* ---------- Views ---------- */
+  var SUB_KEYS = ["Home", "Enq", "Lead", "Tasks", "Slots", "Team", "Terms"];
+  function showSub(sub) {
+    SUB_KEYS.forEach(function (k) {
+      $("#adm" + k).hidden = k !== sub;
+      var tab = $("#sub" + k); if (!tab) return;
+      if (k === sub || (k === "Enq" && sub === "Lead")) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+    });
+  }
+  function route() {
+    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms" };
+    if (!location.hash && /\/lead-desk\/?$/.test(location.pathname)) { location.replace("#admin"); return; }
+    var hsh = location.hash, sub = map[hsh], leadId = hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
+    if (leadId) sub = "Lead";
+    var admin = !!sub;
+    if (admin && me && me.role !== "Admin" && (sub === "Team" || sub === "Terms")) sub = "Home";
+    $("#viewEnquiry").hidden = admin;
+    $("#viewAdmin").hidden = !admin;
+    if (sub === "Lead") {
+      if (openId !== leadId) { var row = me ? findRow(leadId) : null; if (row && canSee(row)) openDetail(leadId); }
+      if (openId !== leadId) sub = "Enq";
+    } else if (admin && typeof openId !== "undefined" && openId) { openId = null; $("#detail").hidden = true; $("#detail").innerHTML = ""; }
+    if (admin) showSub(sub);
+    $("#navAdmin").hidden = !(admin || window.site.signedIn());
+    if (admin) { $("#navAdmin").setAttribute("aria-current", "page"); $("#navEnquiry").removeAttribute("aria-current"); }
+    else { $("#navEnquiry").setAttribute("aria-current", "page"); $("#navAdmin").removeAttribute("aria-current"); }
+  }
+  var me = null, openId = null;
+  window.addEventListener("hashchange", route);
+  $("#navAdmin").addEventListener("click", function () { setTimeout(route, 0); });
+  $("#navEnquiry").addEventListener("click", function () { setTimeout(route, 0); });
+  SUB_KEYS.forEach(function (k) { if ($("#sub" + k)) $("#sub" + k).addEventListener("click", function () { setTimeout(route, 0); }); });
+  route();
+
+  /* ---------- Dates and slots: helpers ---------- */
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function isYmd(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function fromYmd(s) { if (!isYmd(s)) return null; var p = s.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return isNaN(d) ? null : d; }
+  function today0() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function dateLabel(s) { var d = fromYmd(s); return d ? d.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" }) : ""; }
+  function hourLabel(h) { return (((h + 11) % 12) + 1) + " " + (h % 24 < 12 ? "AM" : "PM"); }
+  function slotLabel(h) { return hourLabel(h) + " – " + hourLabel(h + 1); }
+  function contactLabel(r) { return r && r.contactDate && typeof r.contactHour === "number" ? dateLabel(r.contactDate) + ", " + slotLabel(r.contactHour) : ""; }
+
+  var DEFAULT_TERMS = [
+    "The Excelist Learning Solutions Private Limited (The Excelist) and its team may contact you about this enquiry and the services you selected.",
+    "Contact may be by phone call, WhatsApp, SMS or email, using the phone number and email given in this form, in your preferred time slot where possible.",
+    "You agree to receive these calls and messages even if your number is registered for Do Not Disturb (DND).",
+    "Your ARN, name, phone, email, city and answers are used only to respond to this enquiry. They are not sold or shared with third parties for their marketing.",
+    "You can withdraw this consent at any time by telling our team at the stall, on a call, or in reply to any message. We will then stop contacting you.",
+    "This consent is not an agreement to buy any service."
+  ];
+  var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var HOUR_CHOICES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+  function ints(a, lo, hi, fallback) {
+    if (!Array.isArray(a)) return fallback.slice();
+    var out = [];
+    a.forEach(function (v) { v = Math.floor(Number(v)); if (isFinite(v) && v >= lo && v <= hi && out.indexOf(v) < 0) out.push(v); });
+    return out.sort(function (x, y) { return x - y; });
+  }
+  function clampInt(v, lo, hi, fallback) { v = Math.floor(Number(v)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback; }
+  function normSettings(o) {
+    o = o || {};
+    var closed = {};
+    if (o.closed && typeof o.closed === "object") Object.keys(o.closed).forEach(function (k) {
+      if (isYmd(k)) { var a = ints(o.closed[k], 0, 23, []); if (a.length) closed[k] = a; }
+    });
+    var terms = Array.isArray(o.terms) ? o.terms.map(function (t) { return String(t || "").trim(); }).filter(Boolean) : [];
+    return {
+      days: ints(o.days, 0, 6, [1, 2, 3, 4, 5, 6]),
+      hours: ints(o.hours, 0, 23, [10, 11, 12, 14, 15, 16, 17, 18]),
+      perSlot: clampInt(o.perSlot, 1, 20, 3),
+      daysAhead: clampInt(o.daysAhead, 1, 90, 21),
+      blocked: Array.isArray(o.blocked) ? o.blocked.filter(isYmd).sort() : [],
+      closed: closed,
+      terms: terms.length ? terms : DEFAULT_TERMS.slice(),
+      termsVersion: typeof o.termsVersion === "string" && o.termsVersion ? o.termsVersion : "Draft 1"
+    };
+  }
+  var settings = normSettings(null), settingsLoaded = false, setDirty = false, termsDirty = false, savingSettings = false;
+
+  /* ---------- Enquiry form: section 1 ---------- */
+  var DET = ["mfdName", "mfdPhone", "mfdEmail", "mfdCity"];
+  var st = { source: null, fetched: null, confirmed: false };
+
+  function setChip(text, kind) { var c = $("#detState"); c.textContent = text; c.dataset.kind = kind || ""; }
+  function enableDetails(on) { DET.forEach(function (id) { $("#" + id).disabled = !on; }); }
+  function maskPhone(v) {
+    var t = String(v || "");
+    if (t.length < 5) return t.replace(/./g, "*");
+    var from = Math.floor((t.length - 3) / 2);
+    return t.slice(0, from) + "***" + t.slice(from + 3);
+  }
+  function maskEmail(v) {
+    var t = String(v || ""), at = t.indexOf("@");
+    if (at < 1) return t ? t.slice(0, 1) + "*****" : "";
+    return t.slice(0, Math.min(2, at)) + "*****@" + t.slice(at + 1);
+  }
+  function isMasked(id) { return $("#" + id).dataset.masked === "1"; }
+  function setMask(id, on) {
+    var el = $("#" + id); el.readOnly = on; el.dataset.masked = on ? "1" : "";
+    $(id === "mfdPhone" ? "#chgPhone" : "#chgEmail").hidden = !on;
+  }
+  function detailValues() {
+    return { name: $("#mfdName").value.trim(), phone: isMasked("mfdPhone") ? "" : normPhone($("#mfdPhone").value),
+      email: isMasked("mfdEmail") ? "" : $("#mfdEmail").value.trim(), city: $("#mfdCity").value.trim() };
+  }
+  function clearDetails() {
+    DET.forEach(function (id) { $("#" + id).value = ""; });
+    st.source = null; st.fetched = null; st.confirmed = false;
+    setMask("mfdPhone", false); setMask("mfdEmail", false);
+    enableDetails(false); setChip("Waiting for ARN", "");
+  }
+  function startManual() {
+    st.source = "manual"; st.fetched = null; st.confirmed = false;
+    if (isMasked("mfdPhone")) $("#mfdPhone").value = "";
+    if (isMasked("mfdEmail")) $("#mfdEmail").value = "";
+    setMask("mfdPhone", false); setMask("mfdEmail", false);
+    enableDetails(true); setChip("Manual entry: fill in and confirm", "warn");
+  }
+  function doFetch() {
+    var arn = normArn($("#arn").value);
+    if (!arn) { setMsg("#arnMsg", "Enter the ARN number, digits only.", "bad"); $("#arn").focus(); return; }
+    $("#arn").value = arn;
+    $("#fetchBtn").disabled = true;
+    setMsg("#arnMsg", "Looking up ARN-" + arn + "…", "");
+    lookupArn(arn).then(function (rec) {
+      $("#fetchBtn").disabled = false;
+      if (normArn($("#arn").value) !== arn) return;
+      if (!rec) {
+        setMsg("#arnMsg", "ARN-" + arn + " was not found in AMFI records. Check the number, or enter the details manually below.", "bad");
+        DET.forEach(function (id) { $("#" + id).value = ""; });
+        startManual(); $("#mfdName").focus(); return;
+      }
+      st.source = "amfi"; st.confirmed = false;
+      /* the full contact number and email stay on the server: the form only ever holds the masked text and a pass to use them */
+      st.fetched = { name: rec.name || "", city: rec.city || "", phoneMasked: rec.phoneMasked || "", emailMasked: rec.emailMasked || "", token: rec.token || "" };
+      $("#mfdName").value = st.fetched.name; $("#mfdCity").value = st.fetched.city;
+      $("#mfdPhone").value = st.fetched.phoneMasked; setMask("mfdPhone", !!st.fetched.phoneMasked);
+      $("#mfdEmail").value = st.fetched.emailMasked; setMask("mfdEmail", !!st.fetched.emailMasked);
+      enableDetails(true); setChip("Fetched: check and confirm", "warn");
+      setMsg("#arnMsg", "Details found for ARN-" + arn + ".", "ok");
+      setMsg("#detMsg", st.fetched.phoneMasked ? "Contact number and email are partly hidden for privacy. If they are still yours, confirm. If not, tap Change and type the new one." : "AMFI has no mobile number for this ARN. Type your mobile number, then confirm.", "");
+    }, function (e) {
+      $("#fetchBtn").disabled = false;
+      if (normArn($("#arn").value) !== arn) return;
+      setMsg("#arnMsg", e && e.code === "TOO_MANY" ? e.message : "The AMFI lookup did not answer just now. Try again, or enter the details manually below.", "bad");
+      startManual();
+    });
+  }
+  function confirmDetails() {
+    var d = detailValues();
+    if (!d.name) { setMsg("#detMsg", "Enter the name.", "bad"); $("#mfdName").focus(); return false; }
+    if (isMasked("mfdPhone")) {
+      /* a number fetched from AMFI was checked on the server before it was shown masked */
+    } else if (!/^[6-9]\d{9}$/.test(d.phone)) {
+      setMsg("#detMsg", !d.phone ? "Enter your 10-digit mobile number." : d.phone.length !== 10 ? "The mobile number must have exactly 10 digits. You have entered " + d.phone.length + "." : "Enter a valid mobile number. It should start with 6, 7, 8 or 9.", "bad");
+      $("#mfdPhone").focus(); return false;
+    }
+    if (!isMasked("mfdEmail") && d.email && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[A-Za-z]{2,}$/.test(d.email)) {
+      setMsg("#detMsg", "Enter a valid email address, with @ and a domain, for example name@gmail.com.", "bad"); $("#mfdEmail").focus(); return false;
+    }
+    st.confirmed = true;
+    setChip("Confirmed", "ok");
+    setMsg("#detMsg", "", "");
+    return true;
+  }
+  function showSec(n) {
+    $("#sec1").hidden = n !== 1; $("#sec2").hidden = n !== 2;
+    if (n === 1) { $("#p1").setAttribute("aria-current", "step"); $("#p2").removeAttribute("aria-current"); $("#p1").classList.remove("donep"); }
+    else {
+      $("#p2").setAttribute("aria-current", "step"); $("#p1").removeAttribute("aria-current"); $("#p1").classList.add("donep");
+      var d = detailValues();
+      $("#sumText").textContent = (normArn($("#arn").value) ? "ARN-" + normArn($("#arn").value) : "No ARN") + " · " + d.name + (d.city ? " · " + d.city : "");
+    }
+  }
+  function goNext() {
+    var arn = normArn($("#arn").value);
+    if (!arn && st.source !== "manual") { setMsg("#arnMsg", "Enter the ARN number and tap Fetch details, or choose Enter details manually below.", "bad"); $("#arn").focus(); return; }
+    if (!st.source) { setMsg("#detMsg", "Fetch the details for this ARN, or choose Enter details manually.", "bad"); $("#fetchBtn").focus(); return; }
+    if (!confirmDetails()) return;
+    showSec(2); $("#prog").scrollIntoView({ block: "start" });
+  }
+
+  $("#fetchBtn").addEventListener("click", doFetch);
+  $("#arn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doFetch(); } });
+  $("#arn").addEventListener("input", function () {
+    setMsg("#arnMsg", "", "");
+    if (st.source === "amfi") clearDetails();
+  });
+  $("#manualBtn").addEventListener("click", function () { startManual(); setMsg("#arnMsg", "", ""); setMsg("#detMsg", "Fill in the details, then confirm. The ARN number is optional when you enter details manually.", ""); $("#mfdName").focus(); });
+  $("#nextBtn").addEventListener("click", goNext);
+  $("#backBtn").addEventListener("click", function () { showSec(1); $("#prog").scrollIntoView({ block: "start" }); });
+  [["chgPhone", "mfdPhone"], ["chgEmail", "mfdEmail"]].forEach(function (p) {
+    $("#" + p[0]).addEventListener("click", function () {
+      setMask(p[1], false); $("#" + p[1]).value = ""; $("#" + p[1]).focus();
+      if (st.confirmed) { st.confirmed = false; setChip("Edited: confirm again", "warn"); }
+    });
+  });
+  function normPhone(raw) {
+    var v = String(raw || "").replace(/\D/g, "");
+    if (v.length === 12 && v.indexOf("91") === 0) v = v.slice(2);
+    else if (v.length === 11 && v.charAt(0) === "0") v = v.slice(1);
+    return v;
+  }
+  $("#mfdPhone").addEventListener("change", function () { if (!isMasked("mfdPhone")) $("#mfdPhone").value = normPhone($("#mfdPhone").value); });
+  DET.forEach(function (id) {
+    $("#" + id).addEventListener("input", function () {
+      if (st.confirmed) { st.confirmed = false; setChip("Edited: confirm again", "warn"); }
+    });
+  });
+
+  /* ---------- Enquiry form: services ---------- */
+  [["svcDdq", "bodyDdq", "cardDdq"], ["svcInc", "bodyInc", "cardInc"], ["svcMerger", "bodyMerger", "cardMerger"]].forEach(function (t) {
+    $("#" + t[0]).addEventListener("change", function (e) {
+      $("#" + t[1]).hidden = !e.target.checked;
+      $("#" + t[2]).classList.toggle("on", e.target.checked);
+    });
+  });
+  $$('input[name="ddqFam"]').forEach(function (r) {
+    r.addEventListener("change", function () { $("#ddqFamNosWrap").hidden = !$("#ddqFamYes").checked; });
+  });
+  $$('input[name="ddqSubYN"]').forEach(function (r) {
+    r.addEventListener("change", function () { $("#ddqSubWrap").hidden = !$("#ddqSubYes").checked; });
+  });
+  function syncMgEnt() {
+    var incOn = $("#svcInc").checked;
+    $("#mgEntWrap").hidden = incOn;
+    $("#mgEntTypeWrap").hidden = incOn || !$("#mgEntYes").checked;
+  }
+  $("#svcInc").addEventListener("change", syncMgEnt);
+  $$('input[name="mgEnt"]').forEach(function (r) { r.addEventListener("change", syncMgEnt); });
+  var mgAutoInc = false;
+  $("#mgEntNo").addEventListener("change", function () {
+    if (!$("#mgEntNo").checked || $("#svcInc").checked) return;
+    $("#svcInc").checked = true;
+    $("#svcInc").dispatchEvent(new Event("change", { bubbles: true }));
+    mgAutoInc = true; $("#mgIncNote").hidden = false;
+    $("#incPvt").focus();
+  });
+  $("#svcInc").addEventListener("change", function () {
+    if ($("#svcInc").checked || !mgAutoInc) return;
+    mgAutoInc = false; $("#mgIncNote").hidden = true; $("#mgEntNo").checked = false;
+  });
+  $$('input[name="incType"]').forEach(function (r) {
+    r.addEventListener("change", function () { $("#incOtherWrap").hidden = !$("#incOth").checked; });
+  });
+
+  function renderMgArns() {
+    var n = num("mgFam"); n = n === null ? 0 : Math.min(20, Math.max(0, Math.floor(n)));
+    var grid = $("#mgFam").closest(".grid3"), have = $$(".mg-arn", grid);
+    while (have.length > n) grid.removeChild(have.pop());
+    for (var i = have.length + 1; i <= n; i++) {
+      var d = document.createElement("div"); d.className = "f mg-arn";
+      d.innerHTML = '<label for="mgArn' + i + '">Family ARN ' + i + ' number</label><input class="in" id="mgArn' + i + '" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="ARN number">';
+      grid.appendChild(d);
+    }
+  }
+  $("#mgFam").addEventListener("input", renderMgArns);
+  renderMgArns();
+
+  function num(id) { var v = $("#" + id).value.trim(); if (v === "") return null; var n = Number(v); return isFinite(n) ? n : null; }
+  function txt(id) { return $("#" + id).value.trim(); }
+  function picked(name) { return $$('input[name="' + name + '"]:checked').map(function (i) { return i.value; }); }
+
+  /* ---------- Enquiry form: preferred day and time ---------- */
+  var cal = { view: null, sel: "", hour: null, none: false, pick: false };
+  function activeBooking(r) { return isYmd(r.contactDate) && typeof r.contactHour === "number" && !(r.consent && r.consent.withdrawnAt) && (r.status || "New") !== "Closed"; }
+  function bookedAt(ds, h) { return allRows().filter(function (r) { return activeBooking(r) && r.contactDate === ds && r.contactHour === h; }); }
+  function slotState(ds, h) {
+    if ((settings.closed[ds] || []).indexOf(h) >= 0) return "closed";
+    var pub = (window.site.state.booked[ds] || {})[h] || 0;
+    return (me ? bookedAt(ds, h).length : pub) >= settings.perSlot ? "full" : "open";
+  }
+  function dayOpen(d) {
+    var t = today0(), ds = ymd(d);
+    if (d < addDays(t, 1) || d > addDays(t, settings.daysAhead)) return false;
+    if (settings.days.indexOf(d.getDay()) < 0 || settings.blocked.indexOf(ds) >= 0) return false;
+    return settings.hours.some(function (h) { return slotState(ds, h) === "open"; });
+  }
+  function firstOpen() {
+    var t = today0();
+    for (var i = 1; i <= settings.daysAhead; i++) { var d = addDays(t, i); if (dayOpen(d)) return d; }
+    return addDays(t, 1);
+  }
+  function renderSlots() {
+    var box = $("#slotBox");
+    if (!cal.sel) {
+      box.hidden = true; box.innerHTML = ""; $(".cal").hidden = !cal.pick; $("#slotClear").setAttribute("aria-pressed", String(cal.none)); $("#slotPick").setAttribute("aria-pressed", String(cal.pick));
+      setMsg("#slotMsg", cal.none ? "No preference noted. Our team will call you at any convenient time." : cal.pick ? "Choose a date to see the one-hour slots. Times are in IST." : "Choose one of the two options above.", cal.none ? "ok" : "");
+      return;
+    }
+    if (cal.hour !== null && slotState(cal.sel, cal.hour) !== "open") cal.hour = null;
+    var focusH = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.h : null;
+    box.innerHTML = settings.hours.map(function (hr) {
+      var s = slotState(cal.sel, hr);
+      return '<button type="button" class="slot" data-h="' + hr + '" aria-pressed="' + (cal.hour === hr) + '"' + (s === "open" ? "" : " disabled") + ">" +
+        esc(slotLabel(hr)) + (s === "open" ? "" : "<small>" + (s === "full" ? "Full" : "Not available") + "</small>") + "</button>";
+    }).join("");
+    box.hidden = false; $(".cal").hidden = false; $("#slotClear").setAttribute("aria-pressed", "false"); $("#slotPick").setAttribute("aria-pressed", "true");
+    if (focusH) { var again = $$(".slot", box).filter(function (b) { return b.dataset.h === focusH && !b.disabled; })[0]; if (again) again.focus(); }
+    setMsg("#slotMsg", cal.hour === null ? "Choose a one-hour slot on " + dateLabel(cal.sel) + ". Times are in IST."
+      : "Preferred time: " + dateLabel(cal.sel) + ", " + slotLabel(cal.hour) + " IST.", cal.hour === null ? "" : "ok");
+  }
+  function renderCal() {
+    var t = today0();
+    if (!cal.view) { var f = firstOpen(); cal.view = new Date(f.getFullYear(), f.getMonth(), 1); }
+    if (cal.sel) { var sd = fromYmd(cal.sel); if (!sd || !dayOpen(sd)) { cal.sel = ""; cal.hour = null; } }
+    var y = cal.view.getFullYear(), m = cal.view.getMonth();
+    var last = addDays(t, settings.daysAhead);
+    $("#calTitle").textContent = cal.view.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    $("#calPrev").disabled = cal.view <= new Date(t.getFullYear(), t.getMonth(), 1);
+    $("#calNext").disabled = cal.view >= new Date(last.getFullYear(), last.getMonth(), 1);
+    var lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), h = "";
+    ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].forEach(function (w) { h += "<span>" + w + "</span>"; });
+    for (var i = 0; i < lead; i++) h += "<i></i>";
+    for (var d = 1; d <= n; d++) {
+      var dt = new Date(y, m, d), ds = ymd(dt);
+      h += '<button type="button" class="day" data-d="' + ds + '"' + (dayOpen(dt) ? "" : " disabled") + ' aria-pressed="' + (cal.sel === ds) + '" aria-label="' + esc(dateLabel(ds)) + '">' + d + "</button>";
+    }
+    var grid = $("#calGrid");
+    var focusD = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.d : null;
+    grid.innerHTML = h;
+    if (focusD) { var again = $$(".day", grid).filter(function (b) { return b.dataset.d === focusD && !b.disabled; })[0]; if (again) again.focus(); }
+    renderSlots();
+  }
+  $("#calGrid").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".day") : null;
+    if (!b || b.disabled) return;
+    cal.sel = b.dataset.d; cal.pick = true; cal.hour = null; cal.none = false; renderCal();
+    $("#slotMsg").scrollIntoView({ block: "nearest" });
+  });
+  $("#slotBox").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".slot") : null;
+    if (!b || b.disabled) return;
+    cal.hour = Number(b.dataset.h); renderSlots();
+  });
+  $("#calPrev").addEventListener("click", function () { cal.view = new Date(cal.view.getFullYear(), cal.view.getMonth() - 1, 1); renderCal(); });
+  $("#calNext").addEventListener("click", function () { cal.view = new Date(cal.view.getFullYear(), cal.view.getMonth() + 1, 1); renderCal(); });
+  $("#slotClear").addEventListener("click", function () { cal.none = true; cal.pick = false; cal.sel = ""; cal.hour = null; renderCal(); });
+  $("#slotPick").addEventListener("click", function () { cal.pick = true; cal.none = false; renderCal(); $(".cal").scrollIntoView({ block: "nearest" }); });
+
+  function renderTerms() {
+    var ol = $("#termsList"); ol.textContent = "";
+    settings.terms.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
+  }
+
+  /* ---------- Enquiry form: submit ---------- */
+  function resetForm() {
+    $("#enqForm").reset();
+    clearDetails();
+    ["bodyDdq", "bodyInc", "bodyMerger", "ddqSubWrap", "ddqFamNosWrap", "incOtherWrap", "mgIncNote"].forEach(function (id) { $("#" + id).hidden = true; });
+    ["cardDdq", "cardInc", "cardMerger"].forEach(function (id) { $("#" + id).classList.remove("on"); });
+    mgAutoInc = false; renderMgArns(); syncMgEnt(); setMsg("#arnMsg", "", ""); setMsg("#formMsg", "", "");
+    setMsg("#detMsg", "Fetched details can be corrected before you confirm.", "");
+    cal.view = null; cal.pick = false; cal.sel = ""; cal.hour = null; cal.none = false; renderCal();
+    showSec(1);
+  }
+  $("#clearBtn").addEventListener("click", function () { resetForm(); $("#prog").scrollIntoView({ block: "start" }); $("#arn").focus(); });
+  $("#arn").addEventListener("input", function () { $("#sentMsg").hidden = true; });
+  $("#navEnquiry").addEventListener("click", function () {
+    if ($("#done").hidden) return;
+    $("#done").hidden = true; $("#sentMsg").hidden = true; $("#enqForm").hidden = false; $("#prog").hidden = false;
+  });
+
+  $("#enqForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var arn = normArn($("#arn").value);
+    if ((!arn && st.source !== "manual") || !st.source || !st.confirmed) {
+      showSec(1); $("#prog").scrollIntoView({ block: "start" });
+      setMsg("#detMsg", "Complete the ARN number and MFD details, then confirm.", "bad"); return;
+    }
+    var svc = [];
+    if ($("#svcDdq").checked) svc.push("ddq");
+    if ($("#svcInc").checked) svc.push("inc");
+    if ($("#svcMerger").checked) svc.push("merger");
+    var message = txt("enqMsg");
+    if (!svc.length && !message) { setMsg("#formMsg", "Choose at least one service, or write your enquiry in the enquiry box.", "bad"); $("#svcDdq").focus(); return; }
+    if ($("#svcInc").checked && !picked("incType").length) { setMsg("#formMsg", "Choose the type of entity under Incorporation of Corporate.", "bad"); $("#incPvt").focus(); return; }
+    if (cal.sel && cal.hour === null) { setMsg("#formMsg", "Choose a one-hour slot for " + dateLabel(cal.sel) + ", or tap No preference.", "bad"); $("#slotBox").scrollIntoView({ block: "center" }); return; }
+    if (cal.sel && slotState(cal.sel, cal.hour) !== "open") { cal.hour = null; renderCal(); setMsg("#formMsg", "That slot has just filled. Choose another slot.", "bad"); return; }
+    if (!$("#consentMain").checked) { setMsg("#formMsg", "Tick the consent box so that our team may contact you.", "bad"); $("#consentMain").focus(); return; }
+
+    var d = detailValues();
+    var phoneKept = isMasked("mfdPhone"), emailKept = isMasked("mfdEmail");
+    var shownPhone = phoneKept ? $("#mfdPhone").value : d.phone;
+    var edited = st.source === "amfi" && st.fetched && (d.name !== st.fetched.name || d.city !== st.fetched.city || !phoneKept || (!emailKept && d.email !== ""));
+    var now = new Date().toISOString();
+    var doc = {
+      source: st.source, edited: !!edited, phoneFromAmfi: phoneKept, emailFromAmfi: emailKept, lookupToken: st.fetched ? st.fetched.token : "",
+      arn: arn, name: d.name, phone: d.phone, email: d.email, city: d.city,
+      svc: svc, message: message,
+      contactDate: cal.sel || "", contactHour: cal.sel ? cal.hour : null,
+      consent: { given: true, updates: $("#consentUpdates").checked }
+    };
+    if (svc.indexOf("ddq") >= 0) doc.ddq = {
+      aum: num("ddqAum"), clients: num("ddqClients"), subBroker: picked("ddqSubYN")[0] || "", subBrokers: $("#ddqSubYes").checked ? num("ddqSub") : null, employees: num("ddqEmp"),
+      platforms: picked("ddqPlat"), backOffice: txt("ddqBo"),
+      familyArn: picked("ddqFam")[0] || "", familyArnNos: $("#ddqFamYes").checked ? txt("ddqFamNos") : "",
+      riskProfiling: $("#ddqRisk").value, other: txt("ddqOther")
+    };
+    if (svc.indexOf("inc") >= 0) doc.inc = { type: picked("incType")[0] || "", other: $("#incOth").checked ? txt("incOther") : "" };
+    if (svc.indexOf("merger") >= 0) doc.merger = { familyArnCount: num("mgFam"), familyArnNos: $$(".mg-arn input").map(function (i) { return i.value.trim(); }).filter(Boolean), platforms: picked("mgPlat"), hasEntity: mgAutoInc ? "No" : $("#svcInc").checked ? "" : (picked("mgEnt")[0] || ""), entityType: (!$("#svcInc").checked && $("#mgEntYes").checked) ? (picked("mgEntType")[0] || "") : "" };
+
+    $("#submitBtn").disabled = true; setMsg("#formMsg", "Saving…", "");
+    window.site.submit(doc).then(function () {
+      $("#submitBtn").disabled = false; setMsg("#formMsg", "", "");
+      var note = { kind: "ok", text: "" }, bad = false;
+      var callLine = doc.contactDate
+        ? "Our team will contact you on " + dateLabel(doc.contactDate) + " between " + hourLabel(doc.contactHour) + " and " + hourLabel(doc.contactHour + 1) + " (IST), on your contact number " + shownPhone + "."
+        : "Our team will contact you on your contact number " + shownPhone + " at a convenient time.";
+      setMsg("#sentMsg", bad ? "Enquiry for " + doc.name + " noted. " + note.text
+        : "Thank you, " + doc.name + ". Your enquiry is submitted. " + callLine + (note.kind === "ok" ? "" : " " + note.text), bad ? "bad" : "ok");
+      resetForm(); $("#sentMsg").hidden = false;
+      $("#enqForm").hidden = true; $("#prog").hidden = true; $("#done").hidden = false;
+      $("#viewEnquiry").scrollIntoView({ block: "start" });
+    }, function (e) {
+      /* nothing was saved: the form stays as filled, so the MFD can correct it or try again */
+      $("#submitBtn").disabled = false;
+      var code = e && e.code;
+      if (code === "SLOT_FULL" || code === "SLOT_CLOSED") { cal.hour = null; window.site.refreshPublic().then(renderCal, renderCal); $("#slotBox").scrollIntoView({ block: "center" }); }
+      if (code === "LOOKUP_EXPIRED" || code === "PHONE" || code === "EMAIL" || code === "NAME" || code === "BAD_ARN") { st.confirmed = false; showSec(1); setMsg("#detMsg", e.message, "bad"); $("#prog").scrollIntoView({ block: "start" }); }
+      setMsg("#formMsg", e && e.message ? e.message : "Your enquiry could not be sent. Check your internet and try again.", "bad");
+    });
+  });
+
+  /* ---------- Store ---------- */
+  var SVC = { ddq: "DDQ & Compliance", inc: "Incorporation", merger: "Merger or Shifting" };
+  var STATUSES = ["New", "Contacted", "Follow-up", "Proposal sent", "Converted", "Closed"];
+  var STATUS_COLOR = { "New": "var(--gold)", "Contacted": "var(--sky)", "Follow-up": "var(--warn)", "Proposal sent": "var(--accent-text)", "Converted": "var(--ok)", "Closed": "var(--muted)" };
+  var db = null, dbState = "connecting", loaded = false;
+  var rows = [];      // enquiries delivered by the register
+  var pending = [];   // enquiries not yet written to the register
+
+  function setDbState(s) {
+    dbState = s;
+    var bar = $("#storeBar"); bar.dataset.state = s;
+    bar.textContent = s === "live" ? "" : "No connection to the server. Check your internet. Nothing is saved until this message goes away.";
+    bar.hidden = s === "live";
+  }
+  function col() { return db.collection("enquiries"); }
+  function subscribe() {
+    var timer = setTimeout(function () {
+      if (!loaded) setMsg("#adminNote", "Saved enquiries cannot be reached yet. Still trying.", "bad");
+    }, 10000);
+    col().onSnapshot(function (snap) {
+      if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(timer); loaded = true; setMsg("#adminNote", "", ""); }
+      rows = snap.docs.map(function (d) { var o = JSON.parse(JSON.stringify(d.data() || {})); o.ref = o.ref || d.id; o._id = d.id; return o; });
+      refreshAll();
+    }, function () {
+      clearTimeout(timer); loaded = true;
+      setDbState("local");
+      setMsg("#adminNote", "The enquiry register is not available in this view.", "bad");
+      refreshAll();
+    });
+    db.doc("settings/contact").onSnapshot(function (snap) {
+      if (!snap.metadata || !snap.metadata.fromCache) settingsLoaded = true;
+      if (savingSettings) return;
+      settings = normSettings(snap.exists ? snap.data() : null);
+      afterSettings();
+    }, function () { /* the built-in slot settings stay in use */ });
+    db.collection("staff").onSnapshot(function (snap) {
+      if (!snap.metadata || !snap.metadata.fromCache) staffLoaded = true;
+      staff = snap.docs.map(function (d) { var o = JSON.parse(JSON.stringify(d.data() || {})); o.id = d.id; return o; });
+      crmChanged();
+    }, function () { staffLoaded = true; crmChanged(); });
+    db.collection("tasks").onSnapshot(function (snap) {
+      tasks = snap.docs.map(function (d) { var o = JSON.parse(JSON.stringify(d.data() || {})); o.id = d.id; return o; });
+      refreshAll();
+    }, function () { refreshAll(); });
+  }
+  function connect() {
+    db = window.site.db; setDbState("live"); subscribe();
+    window.site.onState(function () { setDbState(window.site.state.online ? "live" : "connecting"); route(); refreshAll(); });
+    /* on sign-out, or when the server ends the sign-in, the page is loaded afresh so that no lead stays behind on a shared computer */
+    window.site.onSession(function () { if (!window.site.signedIn()) { location.reload(); return; } crmChanged(); });
+  }
+  function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); }
+
+  /* ---------- Admin: register ---------- */
+  function allRows() {
+    var seen = {};
+    rows.forEach(function (r) { seen[r.ref] = true; });
+    var list = rows.concat(pending.filter(function (p) { return !seen[p.ref]; }).map(function (p) { var o = Object.assign({}, p); o._local = true; o._id = p.ref; return o; }));
+    list.sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+    return list;
+  }
+  function findRow(id) { return allRows().filter(function (r) { return r._id === id; })[0] || null; }
+  function arnText(r) { return r && r.arn ? "ARN-" + r.arn : "No ARN"; }
+  function has(r, k) { return Array.isArray(r.svc) && r.svc.indexOf(k) >= 0; }
+  function when(iso) {
+    var d = new Date(iso); if (!iso || isNaN(d)) return "";
+    return d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  function withdrawn(r) { return !!(r.consent && r.consent.withdrawnAt); }
+  function pill(s) { return '<span class="pill" style="--pc:' + (STATUS_COLOR[s] || "var(--muted)") + '">' + esc(s || "New") + "</span>"; }
+  function filteredRaw() {
+    var q = $("#q").value.trim().toLowerCase(), fs = $("#fSvc").value, fst = $("#fStatus").value, fc = $("#fContact").value, fd = $("#fContactDate").value;
+    var fo = $("#fOwner").value;
+    return allRows().filter(function (r) {
+      if (!canSee(r)) return false;
+      var ow = ownerOf(r);
+      if (fo === "__none" && ow) return false;
+      if (fo === "__mine" && !(ow && me && ow.id === me.id)) return false;
+      if (fo && fo.indexOf("__") !== 0 && !(ow && ow.id === fo)) return false;
+      var hasDate = isYmd(r.contactDate) && typeof r.contactHour === "number";
+      if (fc === "date" && !hasDate) return false;
+      if (fc === "none" && hasDate) return false;
+      if (fd && r.contactDate !== fd) return false;
+      if (fs && !has(r, fs)) return false;
+      if (fst && (r.status || "New") !== fst) return false;
+      if (q) {
+        var hay = [r.ref, r.arn, r.name, r.city, r.phone, r.email].join(" ").toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  var sortKey = "received", sortDir = -1;
+  function sortVal(r, k) {
+    if (k === "ref") return String(r.ref || "");
+    if (k === "arn") return Number(r.arn) || 0;
+    if (k === "name") return String(r.name || "").toLowerCase();
+    if (k === "city") return String(r.city || "").toLowerCase();
+    if (k === "svc") return (Array.isArray(r.svc) ? r.svc : []).map(function (x) { return SVC[x] || x; }).join(", ").toLowerCase();
+    if (k === "contact") return isYmd(r.contactDate) && typeof r.contactHour === "number" ? r.contactDate + pad(r.contactHour) : "";
+    if (k === "owner") return ownerName(r).toLowerCase();
+    if (k === "status") return STATUSES.indexOf(r.status || "New");
+    return String(r.createdAt || "");
+  }
+  function filtered() {
+    return filteredRaw().sort(function (a, b) {
+      var x = sortVal(a, sortKey), y = sortVal(b, sortKey);
+      if (x === "" && y !== "") return 1;
+      if (y === "" && x !== "") return -1;
+      var c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+      return c ? c * sortDir : String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    });
+  }
+  function showSort() {
+    $$("#leadHead th").forEach(function (th) {
+      var b = $("button", th); if (!b) return;
+      th.setAttribute("aria-sort", b.dataset.sort === sortKey ? (sortDir > 0 ? "ascending" : "descending") : "none");
+    });
+  }
+  $("#leadHead").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-sort]") : null; if (!b) return;
+    if (sortKey === b.dataset.sort) sortDir = -sortDir; else { sortKey = b.dataset.sort; sortDir = 1; }
+    showSort(); renderAdmin();
+  });
+  showSort();
+  function renderAdmin() {
+    var all = visibleRows();
+    $("#tTotal").textContent = all.length;
+    $("#tDdq").textContent = all.filter(function (r) { return has(r, "ddq"); }).length;
+    $("#tInc").textContent = all.filter(function (r) { return has(r, "inc"); }).length;
+    $("#tMerger").textContent = all.filter(function (r) { return has(r, "merger"); }).length;
+    $("#tNew").textContent = all.filter(function (r) { return (r.status || "New") === "New"; }).length;
+    $("#clearSamples").hidden = !(dbState === "live" && rows.some(function (r) { return r.sample === true; }));
+
+    var list = filtered(), body = $("#rows");
+    var act = document.activeElement;
+    var focusRef = act && body.contains(act) && act.dataset ? act.dataset.open : null;
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="9" class="empty">' + esc(!loaded ? "Loading enquiries…" : all.length ? "No enquiries match these filters." : "No enquiries yet. Submit one from the enquiry form.") + "</td></tr>";
+    } else {
+      body.innerHTML = list.map(function (r) {
+        var tags = (Array.isArray(r.svc) ? r.svc : []).map(function (k) { return '<span class="tagx">' + esc(SVC[k] || k) + "</span>"; }).join("") || '<span class="tagx">Enquiry only</span>';
+        return '<tr class="' + (r._id === openId ? "sel" : "") + '">' +
+          '<td><button type="button" class="refbtn" data-open="' + esc(r._id) + '">' + esc(r.ref) + "</button>" +
+          (r.sample === true ? '<span class="sm">Sample</span>' : "") + (r._local ? '<span class="sm">Not saved</span>' : "") + "</td>" +
+          "<td>" + esc(when(r.createdAt)) + "</td>" +
+          "<td>" + esc(arnText(r)) + "</td>" +
+          "<td>" + esc(r.name) + "</td>" +
+          "<td>" + esc(r.city) + "</td>" +
+          "<td>" + tags + "</td>" +
+          "<td>" + esc(contactLabel(r) || "No preference") + (withdrawn(r) ? '<span class="dnc">Do not contact</span>' : "") + "</td>" +
+          "<td>" + esc(ownerName(r) || "Unassigned") + "</td>" +
+          "<td>" + pill(r.status || "New") + (callsOf(r).length ? '<span class="callsn">' + callsOf(r).length + (callsOf(r).length === 1 ? " call" : " calls") + ", last " + esc(dateLabel(String(callsOf(r)[0].at || "").slice(0, 10))) + "</span>" : "") + "</td></tr>";
+      }).join("");
+    }
+    if (focusRef) { var again = $$(".refbtn", body).filter(function (b) { return b.dataset.open === focusRef; })[0]; if (again) again.focus(); }
+    if (openId && !findRow(openId)) closeDetail();
+  }
+  function kv(pairs) {
+    var keep = pairs.filter(function (p) {
+      var v = p[1]; return !(v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length));
+    });
+    if (!keep.length) return '<p class="msg">No details given.</p>';
+    return '<dl class="kv">' + keep.map(function (p) {
+      return "<dt>" + esc(p[0]) + "</dt><dd>" + esc(Array.isArray(p[1]) ? p[1].join(", ") : p[1]) + "</dd>";
+    }).join("") + "</dl>";
+  }
+  function stamp(v) { var d = new Date(v); return isNaN(d) ? 0 : d.getTime(); }
+  function whenFull(ms) { return ms ? new Date(ms).toLocaleString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
+  var trailFilter = "", actTab = "call";
+  function trailOf(r) {
+    var ev = [], cs = r.consent || {}, by = function (n) { return n ? "By " + n : ""; };
+    ev.push({ t: stamp(r.createdAt), kind: "Enquiry", title: "Enquiry received from the stall form",
+      lines: [(Array.isArray(r.svc) && r.svc.length ? "Services: " + r.svc.map(function (k) { return SVC[k] || k; }).join(", ") : "No service ticked, enquiry only"),
+        "Preferred contact: " + (contactLabel(r) ? contactLabel(r) + " IST" : "No preference"), r.message ? "Enquiry box: " + r.message : ""], meta: [r.detailsSource] });
+    if (cs.given) ev.push({ t: stamp(cs.at) + 1, kind: "Consent", title: "Consent to contact given", lines: [], meta: [cs.termsVersion ? "Terms version " + cs.termsVersion : "", cs.updates ? "Also agreed to training and compliance updates" : ""] });
+    if (cs.withdrawnAt) ev.push({ t: stamp(cs.withdrawnAt), kind: "Consent", title: "Consent withdrawn: do not contact", lines: [], meta: [by(cs.withdrawnBy)] });
+    if (r.adminNotes) ev.push({ t: stamp(r.createdAt) + 2, kind: "Note", title: "Earlier summary note", lines: [r.adminNotes], meta: [] });
+    callsOf(r).forEach(function (c) {
+      ev.push({ t: stamp(c.at), kind: "Call", title: "Call: " + (c.outcome || "recorded"), lines: [c.notes],
+        meta: [c.by ? "Called by " + c.by : "", c.statusAfter ? "Status after call: " + c.statusAfter : "", c.nextFollowUp ? "Next follow-up " + dateLabel(c.nextFollowUp) : ""], rm: ["callrm", c.id] });
+    });
+    (Array.isArray(r.transfers) ? r.transfers : []).forEach(function (t) {
+      ev.push({ t: stamp(t.at), kind: "Transfer", title: "Lead transferred: " + (t.from || "Unassigned") + " to " + (t.to || ""), lines: [t.note], meta: [by(t.by)] });
+    });
+    (Array.isArray(r.notes) ? r.notes : []).forEach(function (n) {
+      ev.push({ t: stamp(n.at), kind: "Note", title: "Note", lines: [n.text], meta: [by(n.by)], rm: ["noterm", n.id] });
+    });
+    (Array.isArray(r.history) ? r.history : []).forEach(function (x) { ev.push({ t: stamp(x.at), kind: "Update", title: x.text, lines: [], meta: [by(x.by)] }); });
+    tasks.filter(function (t) { return t.leadRef === r.ref; }).forEach(function (t) {
+      ev.push({ t: stamp(t.createdAt), kind: "Task", title: "Task added: " + t.title, lines: [t.notes], meta: ["Assigned to " + (t.assigneeName || "nobody"), t.due ? "Due " + dateLabel(t.due) : "", by(t.createdBy)] });
+      if (t.status === "Done" && t.doneAt) ev.push({ t: stamp(t.doneAt), kind: "Task", title: "Task completed: " + t.title, lines: [], meta: [by(t.doneBy)] });
+    });
+    ev.sort(function (a, b) { return b.t - a.t; });
+    return ev;
+  }
+  function trailHtml(r) {
+    var ev = trailOf(r), kinds = [["", "All"], ["Call", "Calls"], ["Note", "Notes"], ["Task", "Tasks"], ["Transfer", "Transfers"], ["Update", "Updates"]];
+    var shown = ev.filter(function (e) { return !trailFilter || e.kind === trailFilter; });
+    return '<div class="trailbar">' + kinds.map(function (k) {
+      var n = k[0] ? ev.filter(function (e) { return e.kind === k[0]; }).length : ev.length;
+      return '<button type="button" class="chipbtn" data-trail="' + k[0] + '" aria-pressed="' + (trailFilter === k[0]) + '">' + esc(k[1]) + " (" + n + ")</button>";
+    }).join("") + "</div>" +
+      (shown.length ? '<ol class="trail">' + shown.map(function (e) {
+        var lines = (e.lines || []).filter(Boolean), meta = (e.meta || []).filter(Boolean);
+        return '<li class="tr-' + e.kind + '"><div class="tr-when">' + esc(whenFull(e.t)) + '</div><div class="call-top"><b>' + esc(e.title) + '</b><span class="tagx">' + esc(e.kind) + "</span></div>" +
+          lines.map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") +
+          (meta.length ? '<p class="meta">' + esc(meta.join(" · ")) + "</p>" : "") +
+          (e.rm ? '<div><button type="button" class="refbtn" data-' + e.rm[0] + '="' + esc(e.rm[1]) + '">Remove this record</button></div>' : "") + "</li>";
+      }).join("") + "</ol>" : '<p class="msg">Nothing of this kind on the trail yet.</p>');
+  }
+  function openDetail(id) {
+    var r = findRow(id); if (!r || !canSee(r)) return;
+    if (openId !== id) { trailFilter = ""; actTab = "call"; }
+    openId = id;
+    var calls = callsOf(r), lastCall = calls[0], nowD = new Date(), cs = r.consent || {};
+    var curOwner = ownerOf(r), leadTasks = tasks.filter(function (t) { return t.leadRef === r.ref; }).sort(taskSort);
+    var statusOpts = STATUSES.map(function (st0) { return "<option" + (st0 === (r.status || "New") ? " selected" : "") + ">" + esc(st0) + "</option>"; }).join("");
+
+    var h = '<div class="lead-head"><button type="button" class="btn" id="dClose">← Back to lead desk</button>' +
+      '<div class="lead-title"><h2>' + esc(r.name) + '</h2><p class="msg">' + esc([r.ref, arnText(r), r.city].filter(Boolean).join(" · ")) + "</p></div>" +
+      '<div class="row">' + pill(r.status || "New") + '<span class="tagx">Owner: ' + esc(ownerName(r) || "Unassigned") + "</span>" + (withdrawn(r) ? '<span class="dnc">Do not contact</span>' : "") +
+      (me && !(curOwner && curOwner.id === me.id) ? '<button type="button" class="btn primary sm-btn" id="dPick">Pick this lead</button>' : "") + "</div></div>" +
+      '<p class="msg" id="dPickMsg" role="status">' + esc(me ? "Signed in as " + me.name + ". Your name is recorded on every call, note and change you save." : "") + "</p>";
+
+    /* row 1: who the lead is and what they asked for */
+    h += '<div class="lead-row">';
+    h += '<section class="lcard"><h3>Lead summary</h3>' + kv([
+      ["Status", r.status || "New"], ["Owner", ownerName(r) || "Unassigned"],
+      ["Contact No.", r.phone], ["Email", r.email],
+      ["Preferred contact", contactLabel(r) ? contactLabel(r) + " IST" : "No preference"],
+      ["Calls made", String(calls.length)],
+      ["Last call", lastCall ? when(lastCall.at) + (lastCall.outcome ? ": " + lastCall.outcome : "") : "No call recorded yet"],
+      ["Next follow-up", r.followUp ? dateLabel(r.followUp) : "Not set"],
+      ["Open tasks", String(leadTasks.filter(function (t) { return t.status !== "Done"; }).length)],
+      ["Received", when(r.createdAt)]]) + "</section>";
+    h += '<section class="lcard"><h3>Enquiry details</h3>' + kv([["ARN", arnText(r)], ["Name", r.name], ["City", r.city], ["Details", r.detailsSource]]);
+    if (has(r, "ddq")) {
+      var a = r.ddq || {};
+      h += "<h4>AMFI DDQ &amp; Compliance</h4>" + kv([["AUM (₹ crore, approx)", a.aum], ["No. of clients (approx.)", a.clients], ["Any sub-brokers", a.subBroker], ["No. of sub-brokers", a.subBrokers], ["Employees", a.employees], ["Platform", a.platforms], ["Back office software", a.backOffice], ["Any family ARN", a.familyArn], ["Family ARN numbers", a.familyArnNos], ["Risk profiling", a.riskProfiling], ["Any other", a.other]]);
+    }
+    if (has(r, "inc")) {
+      var b = r.inc || {};
+      h += "<h4>Incorporation of Corporate</h4>" + kv([["Type of entity", b.type], ["Specified", b.other]]);
+    }
+    if (has(r, "merger")) {
+      var c = r.merger || {};
+      h += "<h4>Merger or Shifting of ARN</h4>" + kv([["No. of family ARN", c.familyArnCount], ["Family ARN numbers", c.familyArnNos], ["Platform", c.platforms], ["Already has a corporate entity", c.hasEntity], ["Existing entity type", c.entityType]]);
+    }
+    h += "<h4>Enquiry box</h4>" + (r.message ? '<p class="quote">' + esc(r.message) + "</p>" : '<p class="msg">Nothing written.</p>') + "</section>";
+    h += "</div>";
+
+    /* row 2: one place to update the lead */
+    var acts = [["call", "Add call record"], ["note", "Add note"], ["status", "Status and follow-up"], ["task", "Add task"], ["transfer", "Transfer lead"]];
+    var pane = function (key, inner) { return '<div class="actpane" data-pane="' + key + '"' + (actTab === key ? "" : " hidden") + ">" + inner + "</div>"; };
+    h += '<section class="lcard"><h3>Update this lead</h3><div class="trailbar" id="dActs">' + acts.map(function (x) {
+      return '<button type="button" class="chipbtn" data-act="' + x[0] + '" aria-pressed="' + (actTab === x[0]) + '">' + esc(x[1]) + "</button>";
+    }).join("") + "</div>";
+    h += pane("call",
+      '<div class="grid2"><div class="f"><label for="dCallAt">Date and time of call</label><input class="in" id="dCallAt" type="datetime-local" value="' + ymd(nowD) + "T" + pad(nowD.getHours()) + ":" + pad(nowD.getMinutes()) + '"></div>' +
+      '<div class="f"><label for="dCallOutcome">Outcome</label><select class="in" id="dCallOutcome"><option value="">Select</option>' + CALL_OUTCOMES.map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + "</select></div>" +
+      '<div class="f"><label for="dCallStatus">Status after this call</label><select class="in" id="dCallStatus">' + statusOpts + "</select></div>" +
+      '<div class="f"><label for="dCallNext">Next follow-up date</label><input class="in" id="dCallNext" type="date"></div>' +
+      '<div class="f"><label for="dCallBy">Recorded by</label><input class="in" id="dCallBy" autocomplete="off" disabled value="' + esc(me ? me.name : "") + '"></div></div>' +
+      '<div class="f"><label for="dCallNotes">What was discussed</label><textarea class="in" id="dCallNotes" maxlength="2000"></textarea></div>' +
+      '<div class="row"><button type="button" class="btn primary" id="dCallSave">Save call record</button><p class="msg" id="dCallMsg" role="status"></p></div>');
+    h += pane("note",
+      '<div class="f"><label for="dNotes">Note for the trail (saved with your name)</label><textarea class="in" id="dNotes" maxlength="3000"></textarea></div>' +
+      '<div class="row"><button type="button" class="btn primary" id="dNoteAdd">Add note</button><p class="msg" id="dNoteMsg" role="status"></p></div>');
+    h += pane("status",
+      '<div class="grid2"><div class="f"><label for="dStatus">Status</label><select class="in" id="dStatus">' + statusOpts + "</select></div>" +
+      '<div class="f"><label for="dFollow">Next follow-up date</label><input class="in" id="dFollow" type="date" value="' + esc(r.followUp || "") + '"></div></div>' +
+      '<div class="row"><button type="button" class="btn primary" id="dSave">Save status and follow-up</button><p class="msg" id="dMsg" role="status"></p></div>');
+    h += pane("task",
+      '<div class="grid2"><div class="f"><label for="dTaskTitle">New task</label><input class="in" id="dTaskTitle" maxlength="160" autocomplete="off"></div>' +
+      '<div class="f"><label for="dTaskDue">Due date</label><input class="in" id="dTaskDue" type="date"></div></div>' +
+      '<p class="msg">The task goes to the lead owner' + (curOwner ? ", " + esc(curOwner.name) : ", or to you if the lead is unassigned") + ".</p>" +
+      '<div class="row"><button type="button" class="btn primary" id="dTaskAdd">Add task for this lead</button><p class="msg" id="dTaskMsg" role="status"></p></div>');
+    h += pane("transfer",
+      '<div class="grid2"><div class="f"><label for="dTransTo">Transfer to</label><select class="in" id="dTransTo"><option value="">Select</option>' +
+      activeStaff().filter(function (p) { return !(curOwner && curOwner.id === p.id); }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + (me && p.id === me.id ? " (me)" : "") + "</option>"; }).join("") + "</select></div>" +
+      '<div class="f"><label for="dTransNote">Reason or note</label><input class="in" id="dTransNote" maxlength="200" autocomplete="off"></div></div>' +
+      '<div class="row"><button type="button" class="btn primary" id="dTransGo">Transfer lead</button><p class="msg" id="dTransMsg" role="status"></p></div>');
+    h += "</section>";
+
+    /* row 3: history on the left, open work and consent on the right */
+    h += '<div class="lead-row wide">';
+    h += '<section class="lcard"><h3>Lead trail</h3><p class="msg">Everything that has happened on this lead, newest first.</p><div id="dTrail">' + trailHtml(r) + "</div></section>";
+    h += '<div class="lead-col">';
+    h += '<section class="lcard"><h3>Tasks for this lead</h3>' + (leadTasks.length ? '<ol class="calls">' + leadTasks.map(function (t) { return taskLi(t, false); }).join("") + "</ol>" : '<p class="msg">No tasks for this lead yet. Use Add task above.</p>') + "</section>";
+    h += '<section class="lcard"><h3>Consent to contact</h3>' + kv([
+      ["Status", cs.withdrawnAt ? "Withdrawn: do not contact" : cs.given ? "Given" : "Not recorded on this entry"],
+      ["Given on", when(cs.at)], ["Terms version", cs.given ? cs.termsVersion : ""],
+      ["Training and compliance updates", cs.given ? (cs.updates ? "Yes" : "No") : ""],
+      ["Withdrawn on", when(cs.withdrawnAt)]]);
+    if (Array.isArray(cs.terms) && cs.terms.length) h += '<div class="fold"><button type="button" class="btn foldbtn" id="dTermsBtn" aria-expanded="false" aria-controls="dTerms">Show terms accepted (' + cs.terms.length + ' points)</button><ol id="dTerms" hidden>' + cs.terms.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol></div>";
+    h += '<div class="row"><button type="button" class="btn' + (cs.withdrawnAt ? "" : " danger") + '" id="dWithdraw">' + (cs.withdrawnAt ? "Undo withdrawal" : "Record consent withdrawal") + '</button><p class="msg" id="dConsentMsg" role="status"></p></div></section>';
+    if (isAdmin()) h += '<section class="lcard"><h3>Remove this lead</h3><div class="row"><button type="button" class="btn danger" id="dDelete">Delete enquiry</button><p class="msg" id="dDelMsg" role="status"></p></div></section>';
+    h += "</div></div>";
+
+    var box = $("#detail");
+    box.innerHTML = h; box.hidden = false;
+    $("#viewEnquiry").hidden = true; $("#viewAdmin").hidden = false; showSub("Lead");
+    renderAdmin();
+    $("#dClose").addEventListener("click", closeDetail);
+    $("#dActs").addEventListener("click", function (e) {
+      var tab = e.target.closest ? e.target.closest("[data-act]") : null; if (!tab) return;
+      actTab = tab.dataset.act;
+      $$(".actpane", box).forEach(function (p) { p.hidden = p.dataset.pane !== actTab; });
+      $$("#dActs .chipbtn").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.act === actTab)); });
+    });
+    if ($("#dPick")) $("#dPick").addEventListener("click", function (e) { transferLead(id, me.id, "Picked by " + me.name, "#dPickMsg", e.currentTarget); });
+    $("#dSave").addEventListener("click", function () { saveResponse(id); });
+    $("#dCallSave").addEventListener("click", function () { saveCall(id); });
+    $("#dNoteAdd").addEventListener("click", function (e) {
+      var text = $("#dNotes").value.trim(), row = findRow(id);
+      if (!text || !row) { setMsg("#dNoteMsg", "Write the note first.", "bad"); $("#dNotes").focus(); return; }
+      var now = new Date().toISOString();
+      writePatch(id, { notes: (Array.isArray(row.notes) ? row.notes.slice() : []).concat([{ id: "n" + Date.now().toString(36), at: now, by: me ? me.name : "", text: text }]), updatedAt: now }, "#dNoteMsg", "Note added to the trail.", e.currentTarget);
+    });
+    $("#dTrail").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-trail],[data-callrm],[data-noterm]") : null;
+      if (!b) return;
+      if (b.hasAttribute("data-trail")) { trailFilter = b.dataset.trail; var row = findRow(id); if (row) $("#dTrail").innerHTML = trailHtml(row); return; }
+      if (b.dataset.callrm) removeCall(id, b.dataset.callrm, b);
+      else if (b.dataset.noterm) removeNote(id, b.dataset.noterm, b);
+    });
+    if ($("#dDelete")) $("#dDelete").addEventListener("click", function (e) { deleteEnquiry(id, e.currentTarget); });
+    $("#dTransGo").addEventListener("click", function (e) { transferLead(id, $("#dTransTo").value, $("#dTransNote").value.trim(), "#dTransMsg", e.currentTarget); });
+    $("#dTaskAdd").addEventListener("click", function () {
+      var title = $("#dTaskTitle").value.trim(), row = findRow(id);
+      if (!title) { setMsg("#dTaskMsg", "Write what needs to be done.", "bad"); $("#dTaskTitle").focus(); return; }
+      addTask({ title: title, due: $("#dTaskDue").value, lead: row, assignee: ownerOf(row) || me }).then(function () {
+        if (openId === id) { openDetail(id); setMsg("#dTaskMsg", "Task added.", "ok"); }
+      }, saveFail("#dTaskMsg"));
+    });
+    $("#dWithdraw").addEventListener("click", function (e) { toggleWithdraw(id, e.currentTarget); });
+    if ($("#dTermsBtn")) $("#dTermsBtn").addEventListener("click", function (e) {
+      var ol = $("#dTerms"), show = ol.hidden;
+      ol.hidden = !show; e.currentTarget.setAttribute("aria-expanded", String(show));
+      e.currentTarget.textContent = (show ? "Hide" : "Show") + " terms accepted (" + ol.children.length + " points)";
+    });
+  }
+  function closeDetail() {
+    var wasOpen = !!openId;
+    openId = null;
+    $("#detail").hidden = true; $("#detail").innerHTML = "";
+    if (wasOpen && !$("#admLead").hidden) {
+      showSub("Enq");
+      try { if (location.hash.indexOf("#lead-") === 0) location.hash = "#leads"; } catch (err) { /* the list is already shown */ }
+    }
+    renderAdmin();
+  }
+  function patchRow(id, patch) {
+    var targets = rows.filter(function (r) { return r._id === id; }).concat(pending.filter(function (p) { return p.ref === id; }));
+    targets.forEach(function (t) {
+      Object.keys(patch).forEach(function (k) {
+        if (k === "consent") t.consent = Object.assign({}, t.consent || {}, patch.consent); else t[k] = patch[k];
+      });
+    });
+  }
+  var CALL_OUTCOMES = ["Connected: discussed", "Not reachable", "Call back requested", "Meeting fixed", "Proposal shared", "Not interested"];
+  function callsOf(r) {
+    var list = Array.isArray(r.calls) ? r.calls.slice() : [];
+    list.sort(function (x, y) { return String(y.at || "").localeCompare(String(x.at || "")); });
+    return list;
+  }
+  function writePatch(id, patch, msgSel, okText, btn) {
+    var inStore = rows.some(function (x) { return x._id === id; });
+    var finish = function () {
+      patchRow(id, patch); refreshAll();
+      if (openId !== id) return;
+      var again = findRow(id);
+      if (again && canSee(again)) { openDetail(id); setMsg(msgSel, okText, "ok"); } else closeDetail();
+    };
+    if (!inStore) { finish(); return; }
+    if (dbState !== "live") { setMsg(msgSel, "The register is not connected, so this change was not saved.", "bad"); return; }
+    if (btn) btn.disabled = true;
+    setMsg(msgSel, "Saving…", "");
+    col().doc(id).update(patch).then(finish, function (e) {
+      if (btn && btn.isConnected) btn.disabled = false;
+      setMsg(msgSel, e && e.code === "invalid_argument" ? "This account cannot change the register." : "Could not save. Try again.", "bad");
+    });
+  }
+  function saveResponse(id) {
+    var r = findRow(id); if (!r) return;
+    var stNew = $("#dStatus").value, fuNew = $("#dFollow").value, now = new Date().toISOString(), by = me ? me.name : "", hist = [];
+    if (stNew !== (r.status || "New")) hist.push({ at: now, by: by, text: "Status changed from " + (r.status || "New") + " to " + stNew });
+    if (fuNew !== (r.followUp || "")) hist.push({ at: now, by: by, text: fuNew ? "Next follow-up set to " + dateLabel(fuNew) : "Next follow-up cleared" });
+    if (!hist.length) { setMsg("#dMsg", "Nothing has changed.", ""); return; }
+    writePatch(id, { status: stNew, followUp: fuNew, updatedAt: now, history: (Array.isArray(r.history) ? r.history.slice() : []).concat(hist) }, "#dMsg", "Saved and added to the trail.", $("#dSave"));
+  }
+  function removeNote(id, noteId, btn) {
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1"; btn.textContent = "Confirm: remove this record";
+      setTimeout(function () { if (btn.isConnected) { btn.dataset.armed = ""; btn.textContent = "Remove this record"; } }, 4000);
+      return;
+    }
+    var r = findRow(id); if (!r) return;
+    writePatch(id, { notes: (Array.isArray(r.notes) ? r.notes : []).filter(function (n) { return n.id !== noteId; }), updatedAt: new Date().toISOString() }, "#dNoteMsg", "Note removed.", btn);
+  }
+  function saveCall(id) {
+    var r = findRow(id); if (!r) return;
+    var at = $("#dCallAt").value, outcome = $("#dCallOutcome").value;
+    if (!at) { setMsg("#dCallMsg", "Enter the date and time of the call.", "bad"); $("#dCallAt").focus(); return; }
+    if (!outcome) { setMsg("#dCallMsg", "Choose the outcome of the call.", "bad"); $("#dCallOutcome").focus(); return; }
+    var now = new Date().toISOString();
+    var entry = { id: "c" + Date.now().toString(36), at: at, by: me ? me.name : $("#dCallBy").value.trim(), outcome: outcome, notes: $("#dCallNotes").value.trim(), nextFollowUp: $("#dCallNext").value, statusAfter: $("#dCallStatus").value, loggedAt: now };
+    var patch = { calls: (Array.isArray(r.calls) ? r.calls.slice() : []).concat([entry]), status: $("#dCallStatus").value, updatedAt: now };
+    if (entry.nextFollowUp) patch.followUp = entry.nextFollowUp;
+    var owner = ownerOf(r);
+    if (!owner && me) { patch.ownerId = me.id; patch.assignedTo = me.name; owner = me; }
+    if (entry.nextFollowUp) addTask({ title: "Follow-up call: " + r.name, due: entry.nextFollowUp, lead: r, assignee: owner || me, notes: entry.notes }).then(null, function () { /* the call record is still saved */ });
+    writePatch(id, patch, "#dCallMsg", "Call record saved." + (entry.nextFollowUp ? " A follow-up task was added." : ""), $("#dCallSave"));
+  }
+  function removeCall(id, callId, btn) {
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1"; btn.textContent = "Confirm: remove this record";
+      setTimeout(function () { if (btn.isConnected) { btn.dataset.armed = ""; btn.textContent = "Remove this record"; } }, 4000);
+      return;
+    }
+    var r = findRow(id); if (!r) return;
+    var calls = (Array.isArray(r.calls) ? r.calls : []).filter(function (c) { return c.id !== callId; });
+    writePatch(id, { calls: calls, updatedAt: new Date().toISOString() }, "#dCallMsg", "Call record removed.", btn);
+  }
+  function toggleWithdraw(id, btn) {
+    var r = findRow(id); if (!r) return;
+    var undo = withdrawn(r);
+    if (!undo && btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1"; btn.textContent = "Confirm: MFD has withdrawn consent";
+      setTimeout(function () { if (btn.isConnected && btn.dataset.armed === "1") { btn.dataset.armed = ""; btn.textContent = "Record consent withdrawal"; } }, 4000);
+      return;
+    }
+    var now = new Date().toISOString();
+    var patch = { consent: { withdrawnAt: undo ? "" : now, withdrawnBy: undo || !me ? "" : me.name }, updatedAt: now };
+    var inStore = rows.some(function (x) { return x._id === id; });
+    if (!inStore) { patchRow(id, patch); refreshAll(); openDetail(id); return; }
+    if (dbState !== "live") { setMsg("#dConsentMsg", "The register is not connected, so this change was not saved.", "bad"); return; }
+    btn.disabled = true; setMsg("#dConsentMsg", "Saving…", "");
+    col().doc(id).update(patch).then(function () {
+      patchRow(id, patch); refreshAll();
+      if (openId === id) { openDetail(id); setMsg("#dConsentMsg", undo ? "Withdrawal removed." : "Withdrawal recorded. This MFD is marked Do not contact.", "ok"); }
+    }, function (e) {
+      btn.disabled = false;
+      setMsg("#dConsentMsg", e && e.code === "invalid_argument" ? "This account cannot change the register." : "Could not save. Try again.", "bad");
+    });
+  }
+  function deleteEnquiry(id, btn) {
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1"; btn.textContent = "Confirm delete";
+      setTimeout(function () { if (btn.isConnected) { btn.dataset.armed = ""; btn.textContent = "Delete enquiry"; } }, 4000);
+      return;
+    }
+    var wasLocal = pending.some(function (p) { return p.ref === id; });
+    pending = pending.filter(function (p) { return p.ref !== id; });
+    if (dbState === "live" && rows.some(function (r) { return r._id === id; })) {
+      btn.disabled = true;
+      col().doc(id).delete().then(closeDetail, function () {
+        btn.disabled = false; setMsg("#dDelMsg", "Could not delete. Try again.", "bad");
+      });
+    } else if (wasLocal) { closeDetail(); refreshAll(); }
+  }
+
+  $("#rows").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".refbtn") : null;
+    if (b) gotoLead(b.dataset.open);
+  });
+  STATUSES.forEach(function (s) { var o = document.createElement("option"); o.textContent = s; $("#fStatus").appendChild(o); });
+  $("#fContact").addEventListener("input", function () { if ($("#fContact").value !== "date") $("#fContactDate").value = ""; });
+  $("#fContactDate").addEventListener("input", function () { if ($("#fContactDate").value) $("#fContact").value = "date"; });
+  ["q", "fSvc", "fStatus", "fContact", "fContactDate", "fOwner"].forEach(function (id) { $("#" + id).addEventListener("input", renderAdmin); });
+
+  function exportRows() {
+    var head = ["Ref", "Received", "ARN", "Name", "Contact No.", "Email", "City", "Details source", "Services", "AUM (Rs crore, approx)", "Clients (approx.)", "Any sub-brokers", "No. of sub-brokers", "Employees", "DDQ platform", "Back office software", "Any family ARN", "Family ARN numbers", "Risk profiling", "DDQ any other", "Incorporation type", "Incorporation other", "Merger: no. of family ARN", "Merger: family ARN numbers", "Merger platform", "Merger: has corporate entity", "Merger: entity type", "Enquiry", "Preferred contact date", "Preferred contact time (IST)", "Consent given on", "Consent terms version", "Updates consent", "Consent withdrawn on", "Status", "Assigned to", "Follow-up date", "Notes", "Calls made", "Last call", "Call record"];
+    var out = [head];
+    filtered().forEach(function (r) {
+      var a = r.ddq || {}, b = r.inc || {}, c = r.merger || {}, cs = r.consent || {};
+      out.push([r.ref, when(r.createdAt), r.arn ? "ARN-" + r.arn : "", r.name, r.phone, r.email, r.city, r.detailsSource,
+        (r.svc || []).map(function (k) { return SVC[k] || k; }), a.aum, a.clients, a.subBroker, a.subBrokers, a.employees, a.platforms, a.backOffice, a.familyArn, a.familyArnNos, a.riskProfiling, a.other,
+        b.type, b.other, c.familyArnCount, c.familyArnNos, c.platforms, c.hasEntity, c.entityType, r.message,
+        r.contactDate, typeof r.contactHour === "number" ? slotLabel(r.contactHour) : "", when(cs.at), cs.given ? cs.termsVersion : "", cs.given ? (cs.updates ? "Yes" : "No") : "", when(cs.withdrawnAt),
+        r.status || "New", ownerName(r), r.followUp, [r.adminNotes].concat((Array.isArray(r.notes) ? r.notes : []).map(function (n) { return when(n.at) + " - " + (n.by ? n.by + ": " : "") + n.text; })).filter(Boolean).join(" | "), callsOf(r).length, callsOf(r)[0] ? when(callsOf(r)[0].at) : "",
+        callsOf(r).map(function (c) { return [when(c.at), c.outcome, c.by, c.notes].filter(Boolean).join(" - "); }).join(" | ")]);
+    });
+    return out;
+  }
+  function csv() {
+    var cell = function (v) { if (Array.isArray(v)) v = v.join(" / "); v = v === null || v === undefined ? "" : String(v); return '"' + v.replace(/"/g, '""') + '"'; };
+    return exportRows().map(function (row) { return row.map(cell).join(","); }).join("\n");
+  }
+  var downloadsNs = null;
+  downloadsNs = { save: function (o) { return window.site.saveFile(o.filename, o.data); } }; $("#xlsxBtn").hidden = false;
+  function loadXlsxLib() {
+    return new Promise(function (resolve, reject) {
+      if (window.XLSX) { resolve(window.XLSX); return; }
+      var sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      sc.onload = function () { if (window.XLSX) resolve(window.XLSX); else reject(new Error("library")); };
+      sc.onerror = function () { reject(new Error("library")); };
+      document.head.appendChild(sc);
+    });
+  }
+  $("#xlsxBtn").addEventListener("click", function () {
+    var btn = $("#xlsxBtn"); if (!downloadsNs) return;
+    var plain = function (v) { return Array.isArray(v) ? v.join(" / ") : (v === null || v === undefined ? "" : v); };
+    var leads = exportRows().map(function (row) { return row.map(plain); });
+    var callRows = [["Ref", "Name", "Contact No.", "Owner", "Call date and time", "Outcome", "Called by", "What was discussed", "Next follow-up"]];
+    filtered().forEach(function (r) { callsOf(r).slice().reverse().forEach(function (c) { callRows.push([r.ref, r.name, r.phone, ownerName(r), when(c.at), c.outcome || "", c.by || "", c.notes || "", c.nextFollowUp || ""]); }); });
+    var widths = function (rows) { return rows[0].map(function (hd) { return { wch: Math.min(40, Math.max(12, String(hd).length + 2)) }; }); };
+    btn.disabled = true; setMsg("#xlsxMsg", "Preparing the Excel file…", "");
+    loadXlsxLib().then(function (X) {
+      var wb = X.utils.book_new(), ws1 = X.utils.aoa_to_sheet(leads), ws2 = X.utils.aoa_to_sheet(callRows);
+      ws1["!cols"] = widths(leads); ws2["!cols"] = widths(callRows);
+      X.utils.book_append_sheet(wb, ws1, "Leads"); X.utils.book_append_sheet(wb, ws2, "Call records");
+      return downloadsNs.save({ filename: "TELS-leads-" + ymd(new Date()) + ".xlsx", data: X.write(wb, { bookType: "xlsx", type: "array" }) });
+    }).then(function () { btn.disabled = false; setMsg("#xlsxMsg", "Excel file saved: " + (leads.length - 1) + " leads.", "ok"); }, function (e) {
+      btn.disabled = false;
+      var code = e && e.code;
+      setMsg("#xlsxMsg", code === "declined" ? "Export cancelled." : code === "rate_limited" ? "A save prompt is already open. Try again in a moment."
+        : code ? "The Excel file could not be saved in this view. Use Copy list as CSV instead."
+        : "The Excel tool could not load. Check the internet connection and try again.", code === "declined" ? "" : "bad");
+    });
+  });
+  $("#csvBtn").addEventListener("click", function () {
+    var text = csv(), btn = $("#csvBtn");
+    var fallback = function () { $("#csvText").value = text; $("#csvBox").hidden = false; $("#csvText").focus(); $("#csvText").select(); };
+    try {
+      navigator.clipboard.writeText(text).then(function () {
+        $("#csvBox").hidden = true; btn.textContent = "Copied";
+        setTimeout(function () { btn.textContent = "Copy list as CSV"; }, 1800);
+      }, fallback);
+    } catch (err) { fallback(); }
+  });
+
+  $("#clearSamples").addEventListener("click", function (e) {
+    var btn = e.currentTarget;
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1"; btn.textContent = "Confirm: remove all sample entries";
+      setTimeout(function () { btn.dataset.armed = ""; btn.textContent = "Remove sample entries"; }, 4000);
+      return;
+    }
+    btn.dataset.armed = ""; btn.textContent = "Remove sample entries"; btn.disabled = true;
+    var ids = rows.filter(function (r) { return r.sample === true; }).map(function (r) { return r._id; });
+    setMsg("#sampleMsg", "Removing " + ids.length + " sample entries…", "");
+    var next = function () {
+      if (!ids.length) {
+        tasks.filter(function (t) { return t.sample === true; }).forEach(function (t) { delDoc("tasks", t.id).then(null, function () { /* left in place */ }); });
+        btn.disabled = false; setMsg("#sampleMsg", "Sample entries removed.", "ok"); return;
+      }
+      col().doc(ids.shift()).delete().then(next, function () { btn.disabled = false; setMsg("#sampleMsg", "Could not remove all sample entries. Try again.", "bad"); });
+    };
+    next();
+  });
+
+  /* ---------- Admin: slot calendar, weekly pattern, consent terms ---------- */
+  var adm = { view: null, sel: "" };
+  function settingsDoc(s) {
+    var keep = {}, cut = ymd(today0());
+    Object.keys(s.closed).forEach(function (k) { if (k >= cut && s.closed[k].length) keep[k] = s.closed[k].slice(); });
+    return { days: s.days.slice(), hours: s.hours.slice(), perSlot: s.perSlot, daysAhead: s.daysAhead, blocked: s.blocked.filter(function (b) { return b >= cut; }), closed: keep, terms: s.terms.slice(), termsVersion: s.termsVersion, updatedAt: new Date().toISOString() };
+  }
+  function writeSettings(next, msgSel, okText, done) {
+    if (savingSettings) return;
+    if (dbState === "connecting" || (dbState === "live" && !settingsLoaded)) { setMsg(msgSel, "Settings are still loading. Try again in a moment.", "bad"); return; }
+    var docBody = settingsDoc(next);
+    if (dbState !== "live") {
+      settings = normSettings(docBody); if (done) done(); afterSettings();
+      setMsg(msgSel, okText + " Changed on this screen only: this view has no storage.", ""); return;
+    }
+    savingSettings = true; setMsg(msgSel, "Saving…", "");
+    db.doc("settings/contact").set(docBody).then(function () {
+      savingSettings = false; settings = normSettings(docBody); if (done) done(); afterSettings();
+      setMsg(msgSel, okText, "ok");
+    }, function (e) {
+      savingSettings = false;
+      setMsg(msgSel, e && e.message ? e.message : "Could not save. Try again.", "bad");
+    });
+  }
+  function fillSettingsForm() {
+    if (!setDirty) {
+      $$('input[name="setDay"]').forEach(function (i) { i.checked = settings.days.indexOf(Number(i.value)) >= 0; });
+      $$('input[name="setHour"]').forEach(function (i) { i.checked = settings.hours.indexOf(Number(i.value)) >= 0; });
+      $("#setPer").value = settings.perSlot; $("#setAhead").value = settings.daysAhead;
+    }
+    if (!termsDirty) $("#setTerms").value = settings.terms.join("\n");
+    $("#termsVer").textContent = "Terms version on the form: " + settings.termsVersion;
+  }
+  function renderAdminCal() {
+    var t = today0();
+    if (!adm.view) { var f = fromYmd(adm.sel) || t; adm.view = new Date(f.getFullYear(), f.getMonth(), 1); }
+    var y = adm.view.getFullYear(), m = adm.view.getMonth();
+    $("#acalTitle").textContent = adm.view.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    $("#acalPrev").disabled = adm.view <= new Date(t.getFullYear(), t.getMonth() - 1, 1);
+    $("#acalNext").disabled = adm.view >= new Date(t.getFullYear(), t.getMonth() + 12, 1);
+    var counts = {};
+    allRows().forEach(function (r) { if (activeBooking(r)) counts[r.contactDate] = (counts[r.contactDate] || 0) + 1; });
+    var lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), h = "";
+    ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].forEach(function (w) { h += "<span>" + w + "</span>"; });
+    for (var i = 0; i < lead; i++) h += "<i></i>";
+    for (var d = 1; d <= n; d++) {
+      var dt = new Date(y, m, d), ds = ymd(dt), cls = "aday", note = "";
+      var nClosed = (settings.closed[ds] || []).length;
+      if (dt < t) cls += " past";
+      if (settings.blocked.indexOf(ds) >= 0) { cls += " blocked"; note = "Blocked"; }
+      else if (settings.days.indexOf(dt.getDay()) < 0) { cls += " off"; note = "Off"; }
+      else if (counts[ds]) { cls += " has"; note = counts[ds] + " booked"; }
+      else if (nClosed) note = nClosed + " closed";
+      else if (dt > t && dt <= addDays(t, settings.daysAhead)) note = "Open";
+      h += '<button type="button" class="' + cls + '" data-ad="' + ds + '" aria-pressed="' + (adm.sel === ds) + '" aria-label="' + esc(dateLabel(ds) + (note ? ", " + note : "")) + '"><b>' + d + "</b><small>" + esc(note) + "</small></button>";
+    }
+    var grid = $("#acalGrid"), act = document.activeElement;
+    var focusD = act && grid.contains(act) && act.dataset ? act.dataset.ad : null;
+    grid.innerHTML = h;
+    if (focusD) { var again = $$(".aday", grid).filter(function (x) { return x.dataset.ad === focusD; })[0]; if (again) again.focus(); }
+  }
+  function renderSchedule() {
+    renderAdminCal();
+    var ds = adm.sel, box = $("#schedList"), d = fromYmd(ds), blockBtn = $("#dayBlock");
+    if (!d) {
+      $("#schedH").textContent = "Choose a date"; blockBtn.hidden = true;
+      box.innerHTML = '<p class="msg">Choose a date on the calendar to manage its slots.</p>'; return;
+    }
+    var t = today0(), past = d < t, blocked = settings.blocked.indexOf(ds) >= 0, off = settings.days.indexOf(d.getDay()) < 0;
+    $("#schedH").textContent = d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    blockBtn.hidden = past; blockBtn.textContent = blocked ? "Unblock this day" : "Block this day";
+    var dayRows = allRows().filter(function (r) { return r.contactDate === ds && typeof r.contactHour === "number"; });
+    var booked = dayRows.filter(activeBooking).length;
+    var note = past ? "This date has passed."
+      : blocked ? "Blocked: the form does not offer this day."
+      : off ? "Not a working day in the weekly pattern, so the form does not offer it."
+      : (d <= t || d > addDays(t, settings.daysAhead)) ? "Outside the booking window, so the form does not offer it yet."
+      : "Open on the form.";
+    var hours = settings.hours.slice();
+    dayRows.forEach(function (r) { if (hours.indexOf(r.contactHour) < 0) hours.push(r.contactHour); });
+    hours.sort(function (x, y) { return x - y; });
+    var h = '<p class="msg">' + esc(note) + " " + booked + " call(s) booked.</p>";
+    h += hours.map(function (hr) {
+      var here = dayRows.filter(function (r) { return r.contactHour === hr; });
+      var active = here.filter(activeBooking).length;
+      var closed = (settings.closed[ds] || []).indexOf(hr) >= 0;
+      return '<div class="sched-row"><b>' + esc(slotLabel(hr)) + "</b>" +
+        '<div class="who"><span>' + active + " of " + settings.perSlot + " booked" + (closed ? " · closed" : active >= settings.perSlot ? " · full" : "") + "</span>" +
+        here.map(function (r) { return '<button type="button" class="refbtn" data-open="' + esc(r._id) + '">' + esc(r.name) + " (" + esc(r.ref) + ")" + (activeBooking(r) ? "" : " · not active") + "</button>"; }).join("") + "</div>" +
+        (past ? "<span></span>" : '<button type="button" class="btn adm-only" data-toggle="' + hr + '">' + (closed ? "Reopen slot" : "Close slot") + "</button>") + "</div>";
+    }).join("");
+    box.innerHTML = h;
+  }
+  function afterSettings() {
+    renderCal(); renderTerms(); renderSchedule();
+    fillSettingsForm();
+  }
+
+  DAY_NAMES.forEach(function (n, i) {
+    var day = (i + 1) % 7, l = document.createElement("label");
+    l.className = "opt"; l.htmlFor = "setDay" + day;
+    l.innerHTML = '<input type="checkbox" id="setDay' + day + '" name="setDay" value="' + day + '">' + DAY_NAMES[day];
+    $("#setDays").appendChild(l);
+  });
+  HOUR_CHOICES.forEach(function (hr) {
+    var l = document.createElement("label");
+    l.className = "opt"; l.htmlFor = "setHour" + hr;
+    l.innerHTML = '<input type="checkbox" id="setHour' + hr + '" name="setHour" value="' + hr + '">' + esc(slotLabel(hr));
+    $("#setHours").appendChild(l);
+  });
+  $("#setPanel").addEventListener("input", function () { setDirty = true; });
+  $("#termsPanel").addEventListener("input", function () { termsDirty = true; });
+  $("#setSave").addEventListener("click", function () {
+    var days = $$('input[name="setDay"]:checked').map(function (i) { return Number(i.value); });
+    var hours = $$('input[name="setHour"]:checked').map(function (i) { return Number(i.value); });
+    if (!days.length || !hours.length) { setMsg("#setMsg", "Keep at least one working day and one slot.", "bad"); return; }
+    var next = normSettings(JSON.parse(JSON.stringify(settings)));
+    next.days = days; next.hours = hours;
+    next.perSlot = clampInt($("#setPer").value, 1, 20, settings.perSlot);
+    next.daysAhead = clampInt($("#setAhead").value, 1, 90, settings.daysAhead);
+    writeSettings(normSettings(next), "#setMsg", "Weekly pattern saved.", function () { setDirty = false; });
+  });
+  $("#termsSave").addEventListener("click", function () {
+    var terms = $("#setTerms").value.split("\n").map(function (t) { return t.trim(); }).filter(Boolean);
+    if (!terms.length) { setMsg("#termsMsg", "The consent terms cannot be empty.", "bad"); return; }
+    var next = normSettings(JSON.parse(JSON.stringify(settings)));
+    if (terms.join("\n") !== settings.terms.join("\n")) {
+      next.terms = terms;
+      next.termsVersion = "Updated " + new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+    writeSettings(next, "#termsMsg", "Consent terms saved.", function () { termsDirty = false; });
+  });
+  $("#acalGrid").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".aday") : null;
+    if (!b) return;
+    adm.sel = b.dataset.ad; setMsg("#schedMsg", "", ""); renderSchedule();
+    if (window.matchMedia("(max-width:860px)").matches) $("#schedH").scrollIntoView({ block: "start" });
+  });
+  $("#acalPrev").addEventListener("click", function () { adm.view = new Date(adm.view.getFullYear(), adm.view.getMonth() - 1, 1); renderAdminCal(); });
+  $("#acalNext").addEventListener("click", function () { adm.view = new Date(adm.view.getFullYear(), adm.view.getMonth() + 1, 1); renderAdminCal(); });
+  $("#dayBlock").addEventListener("click", function () {
+    var ds = adm.sel; if (!isYmd(ds)) return;
+    var next = normSettings(JSON.parse(JSON.stringify(settings))), at = next.blocked.indexOf(ds);
+    if (at >= 0) next.blocked.splice(at, 1); else next.blocked.push(ds);
+    writeSettings(next, "#schedMsg", dateLabel(ds) + (at >= 0 ? " unblocked." : " blocked. The form no longer offers it."));
+  });
+  $("#schedList").addEventListener("click", function (e) {
+    var open = e.target.closest ? e.target.closest(".refbtn") : null;
+    if (open) {
+      var id = open.dataset.open;
+      gotoLead(id);
+      return;
+    }
+    var t = e.target.closest ? e.target.closest("[data-toggle]") : null;
+    if (!t) return;
+    var ds = adm.sel, hr = Number(t.dataset.toggle);
+    if (!isYmd(ds)) return;
+    var next = normSettings(JSON.parse(JSON.stringify(settings)));
+    var list = next.closed[ds] || [], at = list.indexOf(hr);
+    if (at >= 0) list.splice(at, 1); else list.push(hr);
+    if (list.length) next.closed[ds] = list; else delete next.closed[ds];
+    writeSettings(next, "#schedMsg", slotLabel(hr) + " on " + dateLabel(ds) + (at >= 0 ? " reopened." : " closed."));
+  });
+
+
+  /* ---------- CRM: team logins, lead ownership, tasks, dashboard ---------- */
+  var staff = [], tasks = [], staffLoaded = false;
+  var localStore = { staff: [], tasks: [] };
+  function isAdmin() { return !!(me && me.role === "Admin"); }
+  function staffById(id) { return staff.filter(function (p) { return p.id === id; })[0] || null; }
+  function activeStaff() {
+    return staff.filter(function (p) { return p.active !== false; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  }
+  function ownerOf(r) {
+    if (r.ownerId) { var p = staffById(r.ownerId); if (p) return p; }
+    var n = String(r.assignedTo || "").trim().toLowerCase();
+    if (!n) return null;
+    return staff.filter(function (q) { return String(q.name).trim().toLowerCase() === n; })[0] || null;
+  }
+  function ownerName(r) { var o = ownerOf(r); return o ? o.name : String(r.assignedTo || ""); }
+  function canSee(r) { return !!(me && r); }
+  function visibleRows() { return allRows().filter(canSee); }
+  function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function teamReady() { return dbState === "local" || (dbState === "live" && staffLoaded); }
+  function saveFail(msgSel) {
+    return function (e) {
+      setMsg(msgSel, e && e.message ? e.message : "Could not save. Try again.", "bad");
+    };
+  }
+  function syncLocal() { staff = localStore.staff.slice(); tasks = localStore.tasks.slice(); crmChanged(); }
+  function putDoc(coll, id, data) {
+    if (dbState === "live") return db.collection(coll).doc(id).set(data);
+    if (dbState !== "local") return Promise.reject({ code: "unavailable" });
+    var list = localStore[coll], at = list.map(function (x) { return x.id; }).indexOf(id);
+    if (at >= 0) list[at] = data; else list.push(data);
+    syncLocal(); return Promise.resolve();
+  }
+  function patchDoc(coll, id, patch) {
+    if (dbState === "live") return db.collection(coll).doc(id).update(patch);
+    if (dbState !== "local") return Promise.reject({ code: "unavailable" });
+    var at = localStore[coll].map(function (x) { return x.id; }).indexOf(id);
+    if (at >= 0) localStore[coll][at] = Object.assign({}, localStore[coll][at], patch);
+    syncLocal(); return Promise.resolve();
+  }
+  function delDoc(coll, id) {
+    if (dbState === "live") return db.collection(coll).doc(id).delete();
+    if (dbState !== "local") return Promise.reject({ code: "unavailable" });
+    localStore[coll] = localStore[coll].filter(function (x) { return x.id !== id; });
+    syncLocal(); return Promise.resolve();
+  }
+  function leadPatch(id, patch) {
+    if (!rows.some(function (x) { return x._id === id; })) { patchRow(id, patch); return Promise.resolve(); }
+    if (dbState !== "live") return Promise.reject({ code: "unavailable" });
+    return col().doc(id).update(patch).then(function () { patchRow(id, patch); });
+  }
+  function validPin(p) { return /^\d{4,6}$/.test(p); }
+  function forget() { window.site.logout(); }
+  var resetMode = false;
+  function setOptions(sel, opts, def) {
+    var sig = JSON.stringify(opts);
+    if (sel.dataset.sig === sig) return;
+    var prev = sel.dataset.sig ? sel.value : def;
+    sel.innerHTML = opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>"; }).join("");
+    sel.dataset.sig = sig;
+    var ok = function (v) { return opts.some(function (o) { return o[0] === v; }); };
+    sel.value = ok(prev) ? prev : ok(def) ? def : (opts[0] ? opts[0][0] : "");
+  }
+  function fillStaffSelects() {
+    var opt = activeStaff().map(function (p) { return [p.id, p.name]; });
+    if (!me) return;
+    var meOpt = opt.map(function (o) { return [o[0], o[1] + (o[0] === me.id ? " (me)" : "")]; });
+    var everyone = staff.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (p) { return [p.id, p.name + (p.active === false ? " (inactive)" : "")]; });
+    setOptions($("#fOwner"), [["", "All leads"], ["__mine", "My leads"], ["__none", "Unassigned leads"]].concat(everyone), "");
+    setOptions($("#tkWho"), meOpt, me.id);
+    setOptions($("#tfWho"), isAdmin() ? [["", "Everyone"]].concat(meOpt) : [[me.id, "My tasks"], ["", "My tasks and tasks I created"]], isAdmin() ? "" : me.id);
+    setOptions($("#tmWho"), everyone);
+    setOptions($("#tmFrom"), [["__none", "Unassigned leads"]].concat(everyone));
+    setOptions($("#tmTo"), opt);
+  }
+  function resetRoleSelects() { ["fOwner", "tkWho", "tfWho"].forEach(function (id) { delete $("#" + id).dataset.sig; }); }
+  function renderGate() {
+    var signed = !!me;
+    $("#admGate").hidden = signed; $("#admApp").hidden = !signed; $("#whoBar").hidden = !signed;
+    document.body.classList.toggle("emp", signed && !isAdmin());
+    if (signed) {
+      $("#whoText").textContent = "Signed in: " + me.name + " (" + me.role + ")";
+      $("#subTeam").hidden = !isAdmin(); $("#subTerms").hidden = !isAdmin();
+      return;
+    }
+    var ready = teamReady(), hasAdmin = !!window.site.state.setupDone, setup = !hasAdmin || resetMode;
+    $("#gateSetup").hidden = !(ready && setup);
+    $("#gateLogin").hidden = !(ready && !setup);
+    $("#suBack").hidden = !hasAdmin;
+    $("#suSave").textContent = hasAdmin ? "Reset admin PIN" : "Create admin login";
+    $("#gateH").textContent = !ready ? "Staff sign-in" : !hasAdmin ? "Set up the admin login" : resetMode ? "Reset an admin PIN" : "Staff sign-in";
+    $("#gateInfo").textContent = !ready ? "Loading…"
+      : !hasAdmin ? "No admin login exists yet. Create the first one here. The admin then adds employee logins in the Team tab."
+      : resetMode ? "Type the admin's name exactly as it was created, a new PIN, and the setup key."
+      : "Enter your name and your PIN.";
+  }
+  function crmChanged() {
+    if (me) {
+      var cur = staffById(me.id);
+      if (!cur || cur.active === false) { me = null; forget(); resetRoleSelects(); } else me = cur;
+    } else if (teamReady()) {
+      var p = window.site.signedIn() ? staffById(window.site.myId()) : null;
+      if (p && p.active !== false) { me = p; resetMode = false; resetRoleSelects(); setMsg("#gateMsg", "", ""); }
+    }
+    fillStaffSelects(); route(); refreshAll();
+  }
+
+  $("#suSave").addEventListener("click", function () {
+    var name = $("#suName").value.trim(), pin = $("#suPin").value, pin2 = $("#suPin2").value;
+    if (!name) { setMsg("#gateMsg", "Enter your name.", "bad"); $("#suName").focus(); return; }
+    if (!validPin(pin)) { setMsg("#gateMsg", "The PIN must be 4 to 6 digits.", "bad"); $("#suPin").focus(); return; }
+    if (pin !== pin2) { setMsg("#gateMsg", "The two PINs do not match.", "bad"); $("#suPin2").focus(); return; }
+    var key = $("#suKey").value, btn = $("#suSave");
+    if (!key) { setMsg("#gateMsg", "Enter the setup key.", "bad"); $("#suKey").focus(); return; }
+    btn.disabled = true; setMsg("#gateMsg", "Saving…", "");
+    window.site.setup(name, pin, key).then(function () {
+      btn.disabled = false; $("#suPin").value = ""; $("#suPin2").value = ""; $("#suKey").value = ""; resetMode = false;
+      window.site.refreshPublic().then(crmChanged, crmChanged);
+    }, function (e) { btn.disabled = false; saveFail("#gateMsg")(e); });
+  });
+  $("#liForgot").addEventListener("click", function () { resetMode = true; setMsg("#gateMsg", "", ""); renderGate(); $("#suName").focus(); });
+  $("#suBack").addEventListener("click", function () { resetMode = false; setMsg("#gateMsg", "", ""); renderGate(); });
+  function tryLogin() {
+    var name = $("#liWho").value.trim(), pin = $("#liPin").value, btn = $("#liGo");
+    if (!name) { setMsg("#gateMsg", "Enter your name.", "bad"); $("#liWho").focus(); return; }
+    if (!validPin(pin)) { setMsg("#gateMsg", "Enter your PIN, 4 to 6 digits.", "bad"); $("#liPin").focus(); return; }
+    btn.disabled = true; setMsg("#gateMsg", "Signing in…", "");
+    window.site.login(name, pin).then(function () {
+      btn.disabled = false; $("#liPin").value = ""; setMsg("#gateMsg", "", ""); crmChanged();
+    }, function (e) { btn.disabled = false; $("#liPin").value = ""; setMsg("#gateMsg", e && e.message ? e.message : "Could not sign in. Try again.", "bad"); $("#liPin").focus(); });
+  }
+  $("#liGo").addEventListener("click", tryLogin);
+  $("#liPin").addEventListener("keydown", function (e) { if (e.key === "Enter") tryLogin(); });
+  $("#signOut").addEventListener("click", function () { me = null; forget(); resetRoleSelects(); closeDetail(); crmChanged(); });
+
+  function gotoLead(id) {
+    var row = findRow(id); if (!row || !canSee(row)) return;
+    openDetail(id);
+    try { if (location.hash !== "#lead-" + id) location.hash = "#lead-" + id; } catch (err) { /* the page is already shown */ }
+    $("#viewAdmin").scrollIntoView({ block: "start" });
+  }
+  function transferLead(id, toId, note, msgSel, btn) {
+    var r = findRow(id), to = staffById(toId);
+    if (!r || !to) { setMsg(msgSel, "Choose who should get this lead.", "bad"); return; }
+    var from = ownerOf(r), now = new Date().toISOString();
+    var patch = { ownerId: to.id, assignedTo: to.name, updatedAt: now,
+      transfers: (Array.isArray(r.transfers) ? r.transfers.slice() : []).concat([{ at: now, from: ownerName(r), to: to.name, by: me ? me.name : "", note: note || "" }]) };
+    tasks.filter(function (t) { return t.leadRef === r.ref && t.status !== "Done" && (!from || t.assigneeId === from.id); })
+      .forEach(function (t) { patchDoc("tasks", t.id, { assigneeId: to.id, assigneeName: to.name }).then(null, function () { /* the task keeps its assignee */ }); });
+    writePatch(id, patch, msgSel, "Lead transferred to " + to.name + ".", btn);
+  }
+
+  /* tasks */
+  var BUCKETS = ["Overdue", "Due today", "Upcoming", "No due date", "Completed"];
+  function taskBucket(t) { if (t.status === "Done") return 4; if (!t.due) return 3; var td = ymd(today0()); return t.due < td ? 0 : t.due === td ? 1 : 2; }
+  function taskSort(a, b) { return taskBucket(a) - taskBucket(b) || String(a.due || "9999").localeCompare(String(b.due || "9999")) || String(a.createdAt).localeCompare(String(b.createdAt)); }
+  function canSeeTask(t) { return isAdmin() || (me && (t.assigneeId === me.id || t.createdById === me.id)); }
+  function addTask(o) {
+    var id = newId("t"), who = o.assignee || me, lead = o.lead || null;
+    return putDoc("tasks", id, { id: id, title: o.title, notes: o.notes || "", due: o.due || "", leadRef: lead ? lead.ref : "", leadName: lead ? lead.name : "",
+      assigneeId: who ? who.id : "", assigneeName: who ? who.name : "", status: "Open",
+      createdBy: me ? me.name : "", createdById: me ? me.id : "", createdAt: new Date().toISOString(), doneAt: "", doneBy: "" });
+  }
+  function taskLi(t, withLead) {
+    var done = t.status === "Done";
+    return '<li class="b' + taskBucket(t) + '"><div class="call-top"><b>' + esc(t.title) + '</b><span class="tagx">' + esc(done ? "Done" : t.due ? "Due " + dateLabel(t.due) : "No due date") + "</span></div>" +
+      (t.notes ? "<p>" + esc(t.notes) + "</p>" : "") +
+      '<p class="meta">' + esc(["Assigned to " + (t.assigneeName || "nobody"), t.createdBy ? "Created by " + t.createdBy : "", done && t.doneAt ? "Completed " + when(t.doneAt) + (t.doneBy ? " by " + t.doneBy : "") : ""].filter(Boolean).join(" · ")) + "</p>" +
+      '<div class="row">' + (withLead && t.leadRef ? '<button type="button" class="refbtn" data-open="' + esc(t.leadRef) + '">' + esc((t.leadName || "Lead") + " (" + t.leadRef + ")") + "</button>" : "") +
+      '<button type="button" class="btn sm-btn" data-tdone="' + esc(t.id) + '">' + (done ? "Reopen" : "Mark done") + "</button>" +
+      (done ? "" : '<button type="button" class="btn sm-btn" data-tmove="' + esc(t.id) + '">Reassign</button>') +
+      (isAdmin() ? '<button type="button" class="btn sm-btn danger" data-tdel="' + esc(t.id) + '">Delete</button>' : "") + "</div></li>";
+  }
+  function listOrEmpty(items, empty) { return items.length ? '<ol class="calls">' + items.join("") + "</ol>" : '<p class="msg">' + esc(empty) + "</p>"; }
+  function renderTasks() {
+    var who = $("#tfWho").value, state = $("#tfState").value;
+    var list = tasks.filter(canSeeTask).filter(function (t) {
+      if (who && t.assigneeId !== who) return false;
+      if (state === "open" && t.status === "Done") return false;
+      if (state === "done" && t.status !== "Done") return false;
+      return true;
+    }).sort(taskSort);
+    var h = "";
+    BUCKETS.forEach(function (name, b) {
+      var part = list.filter(function (t) { return taskBucket(t) === b; });
+      if (part.length) h += "<h3>" + esc(name) + " (" + part.length + ')</h3><ol class="calls">' + part.map(function (t) { return taskLi(t, true); }).join("") + "</ol>";
+    });
+    $("#taskList").innerHTML = h || '<p class="msg">No tasks to show.</p>';
+    setOptions($("#tkLead"), [["", "No lead"]].concat(visibleRows().slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (r) { return [r._id, r.name + " (" + r.ref + ")"]; })), "");
+  }
+  function leadLi(r, top, tag) {
+    return '<li><div class="call-top"><b>' + esc(top) + '</b><span class="tagx">' + esc(tag) + '</span></div><div class="row"><button type="button" class="refbtn" data-open="' + esc(r._id) + '">' + esc(r.name + " (" + r.ref + ")") + "</button></div>" +
+      '<p class="meta">' + esc(["Contact No. " + (r.phone || ""), isAdmin() ? "Owner " + (ownerName(r) || "Unassigned") : ""].filter(Boolean).join(" · ")) + "</p></li>";
+  }
+  function renderHome() {
+    var td = ymd(today0()), vis = visibleRows();
+    var mine = function (r) { var o = ownerOf(r); return !!(o && o.id === me.id); };
+    var scope = isAdmin() ? vis : vis.filter(mine);
+    var closed = function (r) { return ["Converted", "Closed"].indexOf(r.status || "New") >= 0 || withdrawn(r); };
+    var calls = scope.filter(function (r) { return activeBooking(r) && r.contactDate === td; }).sort(function (a, b) { return a.contactHour - b.contactHour; });
+    var follow = scope.filter(function (r) { return r.followUp && r.followUp <= td && !closed(r); }).sort(function (a, b) { return String(a.followUp).localeCompare(String(b.followUp)); });
+    var open = tasks.filter(function (t) { return t.status !== "Done" && (isAdmin() || t.assigneeId === me.id); }).sort(taskSort);
+    var unassigned = vis.filter(function (r) { return !ownerOf(r) && !closed(r); });
+    var tiles = [[scope.length, isAdmin() ? "All leads" : "My leads", ""], [calls.length, "Calls booked today", ""], [follow.length, "Follow-ups due", follow.length ? "hot" : ""],
+      [open.length, isAdmin() ? "Open tasks, whole team" : "My open tasks", ""], [unassigned.length, "Unassigned leads", unassigned.length ? "hot" : ""]];
+    $("#homeTiles").innerHTML = tiles.map(function (t) { return '<div class="tile ' + t[2] + '"><b>' + t[0] + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("");
+    $("#homeCalls").innerHTML = listOrEmpty(calls.map(function (r) { return leadLi(r, slotLabel(r.contactHour), r.status || "New"); }), "No calls are booked for today.");
+    $("#homeFollow").innerHTML = listOrEmpty(follow.map(function (r) { return leadLi(r, r.followUp < td ? "Overdue since " + dateLabel(r.followUp) : "Due today", r.status || "New"); }), "No follow-ups are due.");
+    $("#homeTasks").innerHTML = listOrEmpty(open.slice(0, 8).map(function (t) { return taskLi(t, true); }), "No open tasks.") + (open.length > 8 ? '<p class="msg">' + (open.length - 8) + " more in the Tasks tab.</p>" : "");
+    if (!isAdmin()) return;
+    var weekAgo = ymd(addDays(today0(), -7));
+    $("#homeTeam").innerHTML = activeStaff().map(function (p) {
+      var own = vis.filter(function (r) { var o = ownerOf(r); return o && o.id === p.id; });
+      var nCalls = 0;
+      vis.forEach(function (r) { callsOf(r).forEach(function (c) { if (c.by === p.name && String(c.at || "").slice(0, 10) >= weekAgo) nCalls++; }); });
+      return "<tr><td>" + esc(p.name) + " (" + esc(p.role) + ")</td><td>" + own.length + "</td><td>" + own.filter(function (r) { return (r.status || "New") === "New"; }).length + "</td><td>" +
+        own.filter(function (r) { return r.followUp && r.followUp <= td && !closed(r); }).length + "</td><td>" +
+        tasks.filter(function (t) { return t.status !== "Done" && t.assigneeId === p.id; }).length + "</td><td>" + nCalls + "</td></tr>";
+    }).join("") + "<tr><td>Unassigned</td><td>" + vis.filter(function (r) { return !ownerOf(r); }).length + "</td><td>" + vis.filter(function (r) { return !ownerOf(r) && (r.status || "New") === "New"; }).length + '</td><td colspan="3"></td></tr>';
+  }
+  function renderTeam() {
+    var all = allRows();
+    $("#teamList").innerHTML = staff.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (p) {
+      var off = p.active === false;
+      return '<div class="team-row"><div><b>' + esc(p.name) + "</b> · " + esc(p.role) + (off ? " · Inactive" : "") + (me && p.id === me.id ? " · You" : "") +
+        '<div class="msg">Leads: ' + all.filter(function (r) { var o = ownerOf(r); return o && o.id === p.id; }).length + " · Open tasks: " + tasks.filter(function (t) { return t.status !== "Done" && t.assigneeId === p.id; }).length + "</div></div>" +
+        '<button type="button" class="btn sm-btn" data-tactive="' + esc(p.id) + '">' + (off ? "Activate login" : "Deactivate login") + "</button></div>";
+    }).join("");
+  }
+  function renderCrm() {
+    if (!me) return;
+    renderHome(); renderTasks();
+    if (isAdmin()) renderTeam();
+  }
+  function adminsLeftWithout(id) { return activeStaff().filter(function (p) { return p.role === "Admin" && p.id !== id; }).length; }
+
+  $("#tkAdd").addEventListener("click", function () {
+    var title = $("#tkTitle").value.trim();
+    if (!title) { setMsg("#tkMsg", "Write what needs to be done.", "bad"); $("#tkTitle").focus(); return; }
+    addTask({ title: title, due: $("#tkDue").value, notes: $("#tkNotes").value.trim(), assignee: staffById($("#tkWho").value) || me, lead: findRow($("#tkLead").value) }).then(function () {
+      $("#tkTitle").value = ""; $("#tkNotes").value = ""; $("#tkDue").value = ""; $("#tkLead").value = "";
+      setMsg("#tkMsg", "Task added.", "ok");
+    }, saveFail("#tkMsg"));
+  });
+  ["tfWho", "tfState"].forEach(function (id) { $("#" + id).addEventListener("input", renderTasks); });
+  $("#viewAdmin").addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("[data-open],[data-tdone],[data-tmove],[data-tmovego],[data-tdel],[data-tactive]") : null;
+    if (!el) return;
+    var inDetail = !!el.closest("#detail"), after = function () { if (inDetail && openId) openDetail(openId); };
+    var t;
+    if (el.dataset.open) { if (!el.closest("#rows") && !el.closest("#schedList")) gotoLead(el.dataset.open); return; }
+    if (el.dataset.tdone) {
+      t = tasks.filter(function (x) { return x.id === el.dataset.tdone; })[0]; if (!t) return;
+      el.disabled = true;
+      patchDoc("tasks", t.id, t.status === "Done" ? { status: "Open", doneAt: "", doneBy: "" } : { status: "Done", doneAt: new Date().toISOString(), doneBy: me ? me.name : "" }).then(after, function () { el.disabled = false; });
+      return;
+    }
+    if (el.dataset.tmove) {
+      var sel = document.createElement("select"); sel.className = "in"; sel.setAttribute("aria-label", "Reassign to");
+      sel.innerHTML = activeStaff().map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("");
+      var go = document.createElement("button"); go.type = "button"; go.className = "btn sm-btn"; go.textContent = "Move task"; go.dataset.tmovego = el.dataset.tmove;
+      el.parentNode.insertBefore(sel, el); el.parentNode.insertBefore(go, el); el.parentNode.removeChild(el);
+      return;
+    }
+    if (el.dataset.tmovego) {
+      var to = staffById(el.previousElementSibling.value); if (!to) return;
+      el.disabled = true;
+      patchDoc("tasks", el.dataset.tmovego, { assigneeId: to.id, assigneeName: to.name }).then(after, function () { el.disabled = false; });
+      return;
+    }
+    if (el.dataset.tdel) {
+      if (el.dataset.armed !== "1") { el.dataset.armed = "1"; el.textContent = "Confirm delete"; return; }
+      el.disabled = true; delDoc("tasks", el.dataset.tdel).then(after, function () { el.disabled = false; });
+      return;
+    }
+    if (el.dataset.tactive) {
+      var p = staffById(el.dataset.tactive); if (!p || !isAdmin()) return;
+      if (p.active !== false && p.role === "Admin" && !adminsLeftWithout(p.id)) { setMsg("#teamMsg", "Keep at least one active admin login.", "bad"); return; }
+      el.disabled = true;
+      patchDoc("staff", p.id, { active: p.active === false }).then(function () { setMsg("#teamMsg", p.name + (p.active === false ? " can sign in again." : " can no longer sign in. Transfer their leads below if needed."), "ok"); }, saveFail("#teamMsg"));
+    }
+  });
+  $("#tmAdd").addEventListener("click", function () {
+    var name = $("#tmName").value.trim(), pin = $("#tmPin").value, role = $("#tmRole").value;
+    if (!name) { setMsg("#tmAddMsg", "Enter the name.", "bad"); $("#tmName").focus(); return; }
+    if (staff.some(function (p) { return String(p.name).trim().toLowerCase() === name.toLowerCase(); })) { setMsg("#tmAddMsg", "A login with this name already exists.", "bad"); return; }
+    if (!validPin(pin)) { setMsg("#tmAddMsg", "The PIN must be 4 to 6 digits.", "bad"); $("#tmPin").focus(); return; }
+    var id = newId("s");
+    putDoc("staff", id, { id: id, name: name, role: role, active: true, pin: pin, createdAt: new Date().toISOString() }).then(function () { $("#tmName").value = ""; $("#tmPin").value = ""; setMsg("#tmAddMsg", name + " can now sign in as " + role + ".", "ok"); }, saveFail("#tmAddMsg"));
+  });
+  $("#tmEdit").addEventListener("click", function () {
+    var p = staffById($("#tmWho").value), role = $("#tmNewRole").value, pin = $("#tmNewPin").value;
+    if (!p) { setMsg("#tmEditMsg", "Choose the person.", "bad"); return; }
+    if (!role && !pin) { setMsg("#tmEditMsg", "Choose a new role or enter a new PIN.", "bad"); return; }
+    if (pin && !validPin(pin)) { setMsg("#tmEditMsg", "The PIN must be 4 to 6 digits.", "bad"); return; }
+    if (role === "Employee" && p.role === "Admin" && p.active !== false && !adminsLeftWithout(p.id)) { setMsg("#tmEditMsg", "Keep at least one active admin login.", "bad"); return; }
+    var patch = {}; if (role) patch.role = role; if (pin) patch.pin = pin;
+    patchDoc("staff", p.id, patch).then(function () { $("#tmNewPin").value = ""; $("#tmNewRole").value = ""; setMsg("#tmEditMsg", "Login updated for " + p.name + ".", "ok"); }, saveFail("#tmEditMsg"));
+  });
+  $("#tmMove").addEventListener("click", function () {
+    var fromId = $("#tmFrom").value, to = staffById($("#tmTo").value), from = staffById(fromId), btn = $("#tmMove");
+    if (!to) { setMsg("#tmMoveMsg", "Choose who should get the leads.", "bad"); return; }
+    if (from && from.id === to.id) { setMsg("#tmMoveMsg", "Choose two different people.", "bad"); return; }
+    var list = allRows().filter(function (r) { var o = ownerOf(r); return fromId === "__none" ? !o : !!(o && o.id === fromId); });
+    if (!list.length) { setMsg("#tmMoveMsg", "There are no leads to transfer.", ""); return; }
+    btn.disabled = true; setMsg("#tmMoveMsg", "Transferring " + list.length + " leads…", "");
+    var done = 0, now = new Date().toISOString();
+    var next = function () {
+      var r = list.shift();
+      if (!r) { btn.disabled = false; refreshAll(); setMsg("#tmMoveMsg", done + " leads transferred to " + to.name + ".", "ok"); return; }
+      leadPatch(r._id, { ownerId: to.id, assignedTo: to.name, updatedAt: now,
+        transfers: (Array.isArray(r.transfers) ? r.transfers.slice() : []).concat([{ at: now, from: ownerName(r), to: to.name, by: me ? me.name : "", note: "Transferred with all leads" }]) })
+        .then(function () { done++; next(); }, function (e) { btn.disabled = false; refreshAll(); setMsg("#tmMoveMsg", done + " leads transferred, then saving stopped. Try again.", "bad"); });
+    };
+    next();
+  });
+
+  /* sample data: written from this page by an admin, with dates set around today and leads shared among the current team */
+  function sampleDoc() {
+    var el = $("#sampleData"); if (!el || !me) return null;
+    var others = activeStaff().filter(function (p) { return p.id !== me.id; });
+    var who = { A: me, E1: others[0] || me, E2: others[1] || others[0] || me }, t0 = today0();
+    var at = function (o, hh, mm) { var d = addDays(t0, Number(o)); d.setHours(Number(hh), Number(mm), 0, 0); return d; };
+    var text = el.textContent
+      .replace(/@(A|E1|E2)\.(id|name)/g, function (m0, k, f) { return JSON.stringify(String(who[k][f])).slice(1, -1); })
+      .replace(/@I([+-]\d+)T(\d\d):(\d\d)/g, function (m0, o, hh, mm) { return at(o, hh, mm).toISOString(); })
+      .replace(/@L([+-]\d+)T(\d\d):(\d\d)/g, function (m0, o, hh, mm) { var d = at(o, hh, mm); return ymd(d) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); })
+      .replace(/@D([+-]\d+)/g, function (m0, o) { return ymd(addDays(t0, Number(o))); });
+    return JSON.parse(text);
+  }
+  function putLead(d) {
+    if (dbState === "live") return col().doc(d.ref).set(d);
+    if (dbState !== "local") return Promise.reject({ code: "unavailable" });
+    pending = pending.filter(function (p) { return p.ref !== d.ref; }); pending.push(d);
+    return Promise.resolve();
+  }
+  $("#loadSamples").addEventListener("click", function (e) {
+    var btn = e.currentTarget; if (!isAdmin()) return;
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1"; btn.textContent = "Confirm: load 18 sample leads and 11 tasks";
+      setTimeout(function () { if (btn.dataset.armed === "1") { btn.dataset.armed = ""; btn.textContent = "Load sample data"; } }, 4000);
+      return;
+    }
+    btn.dataset.armed = ""; btn.textContent = "Load sample data";
+    var data = null; try { data = sampleDoc(); } catch (err) { data = null; }
+    if (!data) { setMsg("#sampleMsg", "The sample data could not be read.", "bad"); return; }
+    var jobs = data.leads.map(function (d) { return function () { return putLead(d); }; }).concat(data.tasks.map(function (t) { return function () { return putDoc("tasks", t.id, t); }; }));
+    var total = jobs.length, done = 0; btn.disabled = true;
+    var step = function (retried) {
+      if (!jobs.length) { btn.disabled = false; refreshAll(); setMsg("#sampleMsg", "Sample data loaded: " + data.leads.length + " leads and " + data.tasks.length + " tasks.", "ok"); return; }
+      setMsg("#sampleMsg", "Loading sample data: " + done + " of " + total + "…", "");
+      jobs[0]().then(function () { jobs.shift(); done++; step(false); }, function (err) {
+        if (!retried && err && (err.code === "resource_exhausted" || err.code === "unavailable")) { setTimeout(function () { step(true); }, 2500); return; }
+        btn.disabled = false; refreshAll(); setMsg("#sampleMsg", "Loading stopped after " + done + " of " + total + ". Try again in a minute.", "bad");
+      });
+    };
+    step(false);
+  });
+
+  adm.sel = ymd(firstOpen());
+  renderTerms();
+  fillSettingsForm();
+  crmChanged();
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+// Connects the page to the site's own server.
+// The page reads and writes through window.site.db; this file keeps a copy of the data in the browser,
+// sends every change to the server and fetches other people's changes every few seconds.
+(function () {
+  "use strict";
+  var TOKEN_KEY = "excelistLeadDesk";
+  var token = "", myId = "";
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(TOKEN_KEY) || "null");
+    if (saved && saved.token) { token = saved.token; myId = saved.id || ""; }
+  } catch (e) { /* sign-in lasts for this visit only */ }
+
+  var cols = { enquiries: {}, tasks: {}, staff: {} };
+  var settings = null, version = null, started = false;
+  var state = { setupDone: false, booked: {}, online: true };
+  var listeners = { enquiries: [], tasks: [], staff: [], settings: [], session: [], state: [] };
+
+  function fail(code, message) { var e = new Error(message || code); e.code = code; return e; }
+  function api(method, path, body) {
+    var headers = { "accept": "application/json" };
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (token) headers.authorization = "Bearer " + token;
+    return fetch(path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }).then(function (res) {
+      return res.json().then(function (data) {
+        setOnline(true);
+        if (res.ok && data && data.ok) return data;
+        if (res.status === 401 && data && data.code === "SIGN_IN") dropSession();
+        throw fail(data && data.code || "SERVER", data && data.message || "The server could not complete this.");
+      }, function () { throw fail("SERVER", "The server gave an unexpected reply."); });
+    }, function () { setOnline(false); throw fail("OFFLINE", "No connection to the server. Check your internet and try again."); });
+  }
+  function setOnline(v) { if (state.online !== v) { state.online = v; fire("state"); } }
+  function clone(v) { return JSON.parse(JSON.stringify(v === undefined ? null : v)); }
+  function snapOf(name) {
+    if (name === "settings") return { exists: !!settings, data: function () { return clone(settings); }, metadata: { fromCache: false } };
+    return { docs: Object.keys(cols[name]).map(function (id) { var d = cols[name][id]; return { id: id, data: function () { return clone(d); } }; }), metadata: { fromCache: false } };
+  }
+  function fire(name) {
+    if (!started && name !== "state") return;
+    listeners[name].slice().forEach(function (fn) { try { fn(name === "session" || name === "state" ? undefined : snapOf(name)); } catch (e) { setTimeout(function () { throw e; }); } });
+  }
+  function fireAll() { ["settings", "staff", "enquiries", "tasks"].forEach(fire); }
+
+  // what everyone may see: slot settings, consent terms, how full each slot is
+  function loadPublic() {
+    return api("GET", "/api/public/config").then(function (d) {
+      state.setupDone = !!d.setupDone; state.booked = d.booked || {};
+      if (!token) { settings = d.settings; fire("settings"); }
+      fire("state");
+    });
+  }
+  // what the signed-in team sees
+  var syncing = null, again = false;
+  function sync(force) {
+    if (!token) return Promise.resolve();
+    if (syncing) { again = again || !!force; return syncing; }
+    syncing = api("GET", "/api/sync" + (version !== null && !force ? "?v=" + encodeURIComponent(version) : "")).then(function (d) {
+      syncing = null;
+      if (!d.same) {
+        version = d.v; myId = d.me;
+        ["enquiries", "tasks", "staff"].forEach(function (name) {
+          cols[name] = {};
+          d[name].forEach(function (row) { cols[name][row.id] = row.data; });
+        });
+        if (d.settings) settings = d.settings;
+        fireAll();
+      }
+      if (again) { again = false; return sync(true); }
+    }, function (e) { syncing = null; again = false; throw e; });
+    return syncing;
+  }
+  var later = null;
+  function syncSoon() { clearTimeout(later); later = setTimeout(function () { sync(true).catch(function () {}); }, 400); }
+
+  function keep() { try { window.localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: token, id: myId })); } catch (e) { /* this visit only */ } }
+  function dropSession() {
+    if (!token) return;
+    token = ""; myId = ""; version = null;
+    try { window.localStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
+    cols = { enquiries: {}, tasks: {}, staff: {} };
+    fireAll(); fire("session");
+    loadPublic().catch(function () {});
+  }
+  function opened(d) { token = d.token; myId = d.id; version = null; keep(); return sync(true).then(function () { fire("session"); return d.id; }); }
+
+  // A change shows on the screen at once, then goes to the server. If the server refuses it, the screen is put right again.
+  function write(method, name, id, data, apply) {
+    var send = data;
+    if (name === "staff" && data && data.pin !== undefined) { data = clone(data); delete data.pin; }   // a PIN is sent, never kept in the browser
+    apply(data); fire(name);
+    return api(method, "/api/docs/" + name + "/" + encodeURIComponent(id), method === "DELETE" ? undefined : send).then(function () {
+      syncSoon();
+    }, function (e) { sync(true).catch(function () {}); throw e; });
+  }
+  function docRef(name, id) {
+    return {
+      set: function (data) { return write("PUT", name, id, clone(data), function (d) { cols[name][id] = d; }); },
+      update: function (patch) { return write("PATCH", name, id, clone(patch), function (d) { if (cols[name][id]) cols[name][id] = Object.assign({}, cols[name][id], d); }); },
+      delete: function () { return write("DELETE", name, id, null, function () { delete cols[name][id]; }); }
+    };
+  }
+  function listen(name, fn) { listeners[name].push(fn); if (started) fn(snapOf(name)); }
+
+  var db = {
+    collection: function (name) {
+      return { doc: function (id) { return docRef(name, id); }, onSnapshot: function (fn) { listen(name, fn); } };
+    },
+    doc: function () {   // the only single record the page uses is settings/contact
+      return {
+        onSnapshot: function (fn) { listen("settings", fn); },
+        set: function (data) {
+          return api("PUT", "/api/docs/settings/contact", data).then(function () { settings = clone(data); fire("settings"); syncSoon(); loadPublic().catch(function () {}); });
+        }
+      };
+    }
+  };
+
+  window.site = {
+    db: db,
+    state: state,
+    myId: function () { return token ? myId : ""; },
+    signedIn: function () { return !!token; },
+    onSession: function (fn) { listeners.session.push(fn); },
+    onState: function (fn) { listeners.state.push(fn); },
+    refreshPublic: loadPublic,
+    // answers { name, city, phoneMasked, emailMasked, token } or null when AMFI has no such ARN
+    lookupArn: function (arn) { return api("POST", "/api/public/arn", { arn: arn }).then(function (d) { return d.found ? d : null; }); },
+    submit: function (doc) { return api("POST", "/api/public/enquiry", doc).then(function (d) { loadPublic().catch(function () {}); if (token) syncSoon(); return d; }); },
+    setup: function (name, pin, key) { return api("POST", "/api/auth/setup", { name: name, pin: pin, key: key }).then(opened); },
+    login: function (name, pin) { return api("POST", "/api/auth/login", { name: name, pin: pin }).then(opened); },
+    logout: dropSession,
+    saveFile: function (filename, data) {
+      var url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+      var a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+      return Promise.resolve();
+    }
+  };
+
+  // first load, then keep fresh: the team's data every 12 seconds, slot fullness every minute, only while the page is in view
+  Promise.all([loadPublic().catch(function () {}), sync(true).catch(function () {})]).then(function () { started = true; fireAll(); fire("state"); });
+  setInterval(function () { if (!document.hidden && token) sync().catch(function () {}); }, 12000);
+  setInterval(function () { if (!document.hidden && !token) loadPublic().catch(function () {}); }, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { if (token) sync().catch(function () {}); else loadPublic().catch(function () {}); } });
+})();

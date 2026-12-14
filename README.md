@@ -1,0 +1,62 @@
+# Enquiry form
+
+Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG event stall).
+
+| Address | Who uses it | What it is |
+| --- | --- | --- |
+| `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services, enquiry box, preferred day and time, consent |
+| `/lead-desk` | The Excelist team | The Lead desk: leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
+
+## How it is built
+
+| Part | File | Job |
+| --- | --- | --- |
+| Page | `public/index.html` | The form and the Lead desk (one page, two views) |
+| Page data | `public/site.js` | Sends changes to the server and fetches other people's changes every 12 seconds |
+| Server | `src/server.js` | Checks and saves enquiries, looks ARNs up on AMFI, checks team sign-in |
+| Database | `src/db.js` | Turso (libSQL). Tables are created by themselves on first use. All table names start with `ef_` |
+| Hosting | `vercel.json`, `api/index.js` | Vercel, Mumbai region |
+
+## What a visitor can and cannot get
+
+- A visitor gets only: slot settings, consent terms, how many calls each slot holds, and for an ARN the name, city and the **masked** contact number and email from AMFI.
+- The full contact number and email from AMFI stay on the server. When the MFD confirms them, the server fills them into the enquiry.
+- Leads, tasks and team names are sent only to a signed-in team member.
+- Team PINs are stored as a one-way hash. Five wrong PINs lock a login for 15 minutes. Changing a PIN or deactivating a login signs that person out at once.
+- Only an admin can delete leads or tasks, change slot settings and consent terms, or manage logins.
+
+## Putting it on the internet (one time)
+
+1. **Database.** In [Turso](https://turso.tech) create a database (or reuse an existing one: this site only touches tables that start with `ef_`). Copy its URL and create a token.
+2. **Vercel.** Add New > Project > import this repository. Framework preset: Other. No build command is needed.
+3. **Settings > Environment Variables** in the Vercel project:
+
+   | Name | Value |
+   | --- | --- |
+   | `TURSO_DATABASE_URL` | the database URL, starts with `libsql://` |
+   | `TURSO_AUTH_TOKEN` | the database token |
+   | `SECRET` | any long random text (40 characters or more). Signs the sign-in tokens. Changing it signs everyone out |
+   | `SETUP_KEY` | a long password of your choice. Needed once to create the first admin login, and later to reset a forgotten admin PIN |
+
+4. **Deploy**, then open `/lead-desk`, enter your name, a PIN and the setup key. You are now the admin; add the employee logins in the Team tab.
+5. **Domain** (optional): Settings > Domains, for example `enquiry.theexcelist.com`.
+
+Every push to the `main` branch goes live by itself. A push to any other branch gets its own preview address from Vercel and does not change the live site.
+
+## Running it on a computer
+
+```
+npm install
+npm run local      # http://localhost:8788 , setup key: local-setup-key
+npm test           # 58 checks of the server on a throw-away database
+```
+
+On a computer the ARN lookup answers ARN 900101 to 900104 from made-up records, so AMFI is not needed. Set `LIVE_AMFI=1` to ask AMFI itself.
+
+## Good to know
+
+- The AMFI lookup works only from the server; AMFI does not allow a browser to call it. An answer is kept for 7 days.
+- If AMFI holds a landline number for an ARN, the form asks the MFD to type a mobile number.
+- Call slots are Indian dates and times (IST).
+- "Load sample data" in the Lead desk (admin only) adds 18 sample leads and 11 tasks to understand the portal. Sample leads never take a real call slot. "Remove sample entries" deletes them.
+- A PIN is 4 to 6 digits. It protects the Lead desk together with the lock after five wrong tries; keep `SETUP_KEY` long and private.
