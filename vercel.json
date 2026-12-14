@@ -4,7 +4,8 @@
   "regions": ["bom1"],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/lead-desk", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/", "destination": "/index.html" },
     { "source": "/enquiry-form", "destination": "/index.html" }
   ],
   "headers": [

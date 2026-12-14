@@ -5,7 +5,9 @@
   "use strict";
   var TOKEN_KEY = "excelistLeadDesk";
   var token = "", myId = "";
-  try {
+  // a team sign-in is used only at the address /admin; the enquiry form never loads leads, even on a staff computer
+  var ON_ADMIN = /\/admin\/?$/.test(window.location.pathname);
+  if (ON_ADMIN) try {
     var saved = JSON.parse(window.localStorage.getItem(TOKEN_KEY) || "null");
     if (saved && saved.token) { token = saved.token; myId = saved.id || ""; }
   } catch (e) { /* sign-in lasts for this visit only */ }

@@ -5,7 +5,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | Address | Who uses it | What it is |
 | --- | --- | --- |
 | `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services, enquiry box, preferred day and time, consent |
-| `/lead-desk` | The Excelist team | The Lead desk: leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
+| `/admin` | The Excelist team | The admin portal (Lead desk): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
 
 ## How it is built
 
@@ -21,6 +21,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 
 - A visitor gets only: slot settings, consent terms, how many calls each slot holds, and for an ARN the name, city and the **masked** contact number and email from AMFI.
 - The full contact number and email from AMFI stay on the server. When the MFD confirms them, the server fills them into the enquiry.
+- The admin portal opens only at `/admin`. The enquiry form shows no link to it and never loads leads, even on a computer where staff are signed in.
 - Leads, tasks and team names are sent only to a signed-in team member.
 - Team PINs are stored as a one-way hash. Five wrong PINs lock a login for 15 minutes. Changing a PIN or deactivating a login signs that person out at once.
 - Only an admin can delete leads or tasks, change slot settings and consent terms, or manage logins.
@@ -38,7 +39,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
    | `SECRET` | any long random text (40 characters or more). Signs the sign-in tokens. Changing it signs everyone out |
    | `SETUP_KEY` | a long password of your choice. Needed once to create the first admin login, and later to reset a forgotten admin PIN |
 
-4. **Deploy**, then open `/lead-desk`, enter your name, a PIN and the setup key. You are now the admin; add the employee logins in the Team tab.
+4. **Deploy**, then open `/admin`, enter your name, a PIN and the setup key. You are now the admin; add the employee logins in the Team tab.
 5. **Domain** (optional): Settings > Domains, for example `enquiry.theexcelist.com`.
 
 Every push to the `main` branch goes live by itself. A push to any other branch gets its own preview address from Vercel and does not change the live site.

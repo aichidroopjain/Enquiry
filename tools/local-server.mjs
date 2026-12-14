@@ -47,7 +47,7 @@ http.createServer(async (req, res) => {
     res.end(Buffer.from(await out.arrayBuffer()));
     return;
   }
-  const file = ['/', '/lead-desk', '/enquiry-form'].includes(path) ? '/index.html' : normalize(path);
+  const file = ['/', '/admin', '/admin/', '/enquiry-form'].includes(path) ? '/index.html' : normalize(path);
   try {
     const data = await readFile(join(root, file));
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
