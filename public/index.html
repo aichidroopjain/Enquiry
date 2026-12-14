@@ -637,7 +637,7 @@ table.mini{min-width:560px}
   }
   /* The admin portal opens only at the address /admin. At the enquiry form's address it is never shown, whatever is typed after the #. */
   var ON_ADMIN = /\/admin\/?$/.test(location.pathname);
-  if (ON_ADMIN) $("#navEnquiry").setAttribute("href", "/");
+  if (ON_ADMIN) $("#navEnquiry").hidden = true;   /* the admin portal shows no button to the enquiry form */
   function route() {
     var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms" };
     var hsh = location.hash, sub = ON_ADMIN ? map[hsh] || "Home" : null, leadId = ON_ADMIN && hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
