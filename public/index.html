@@ -66,12 +66,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .eyebrow{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text)}
 .intro h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
 .lede{margin:8px 0 0;color:var(--muted);font-size:15px}
-.prog{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.prog li{border-top:4px solid var(--line);padding-top:8px;font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center;line-height:1.25}
-.prog li b{font-family:var(--display);font-size:24px;line-height:1}
-.prog li[aria-current="step"]{border-color:var(--accent);color:var(--ink)}
-.prog li[aria-current="step"] b{color:var(--sky)}
-.prog li.donep{border-color:var(--ok)}
 .sec{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .blk{display:flex;flex-direction:column;gap:12px;padding:18px 0;border-bottom:1px solid var(--line);min-width:0}
 .blk:last-child{border-bottom:0}
@@ -140,11 +134,6 @@ textarea.in{min-height:120px;resize:vertical}
   </div>
   <p class="sent" id="sentMsg" role="status" hidden></p>
 
-  <ol class="prog" id="prog">
-    <li id="p1" aria-current="step"><b>1</b><span>ARN number and MFD details</span></li>
-    <li id="p2"><b>2</b><span>Services and enquiry</span></li>
-  </ol>
-
   <form id="enqForm" novalidate>
     <section class="sec" id="sec1" aria-label="Section 1: ARN number and MFD details">
       <div class="blk">
@@ -157,7 +146,7 @@ textarea.in{min-height:120px;resize:vertical}
       </div>
 
       <div class="blk">
-        <div class="blk-head"><h2>MFD details</h2><span class="chip" id="detState">Waiting for ARN</span></div>
+        <div class="blk-head"><h2>MFD details</h2></div>
         <div class="grid2">
           <div class="f"><label for="mfdName">Name</label><input class="in" id="mfdName" autocomplete="off" disabled></div>
           <div class="f"><label for="mfdPhone">Contact No.</label><input class="in" id="mfdPhone" inputmode="tel" autocomplete="off" disabled><button type="button" class="refbtn chg" id="chgPhone" hidden>Change contact number</button></div>
@@ -717,7 +706,6 @@ table.mini{min-width:560px}
   var DET = ["mfdName", "mfdPhone", "mfdEmail", "mfdCity"];
   var st = { source: null, fetched: null, confirmed: false };
 
-  function setChip(text, kind) { var c = $("#detState"); c.textContent = text; c.dataset.kind = kind || ""; }
   function enableDetails(on) { DET.forEach(function (id) { $("#" + id).disabled = !on; }); }
   function maskPhone(v) {
     var t = String(v || "");
@@ -743,14 +731,14 @@ table.mini{min-width:560px}
     DET.forEach(function (id) { $("#" + id).value = ""; });
     st.source = null; st.fetched = null; st.confirmed = false;
     setMask("mfdPhone", false); setMask("mfdEmail", false);
-    enableDetails(false); setChip("Waiting for ARN", "");
+    enableDetails(false);
   }
   function startManual() {
     st.source = "manual"; st.fetched = null; st.confirmed = false;
     if (isMasked("mfdPhone")) $("#mfdPhone").value = "";
     if (isMasked("mfdEmail")) $("#mfdEmail").value = "";
     setMask("mfdPhone", false); setMask("mfdEmail", false);
-    enableDetails(true); setChip("Manual entry: fill in and confirm", "warn");
+    enableDetails(true);
   }
   function doFetch() {
     var arn = normArn($("#arn").value);
@@ -772,7 +760,7 @@ table.mini{min-width:560px}
       $("#mfdName").value = st.fetched.name; $("#mfdCity").value = st.fetched.city;
       $("#mfdPhone").value = st.fetched.phoneMasked; setMask("mfdPhone", !!st.fetched.phoneMasked);
       $("#mfdEmail").value = st.fetched.emailMasked; setMask("mfdEmail", !!st.fetched.emailMasked);
-      enableDetails(true); setChip("Fetched: check and confirm", "warn");
+      enableDetails(true);
       setMsg("#arnMsg", "Details found for ARN-" + arn + ".", "ok");
       setMsg("#detMsg", st.fetched.phoneMasked ? "Contact number and email are partly hidden for privacy. If they are still yours, confirm. If not, tap Change and type the new one." : "AMFI has no mobile number for this ARN. Type your mobile number, then confirm.", "");
     }, function (e) {
@@ -795,15 +783,13 @@ table.mini{min-width:560px}
       setMsg("#detMsg", "Enter a valid email address, with @ and a domain, for example name@gmail.com.", "bad"); $("#mfdEmail").focus(); return false;
     }
     st.confirmed = true;
-    setChip("Confirmed", "ok");
+   
     setMsg("#detMsg", "", "");
     return true;
   }
   function showSec(n) {
     $("#sec1").hidden = n !== 1; $("#sec2").hidden = n !== 2;
-    if (n === 1) { $("#p1").setAttribute("aria-current", "step"); $("#p2").removeAttribute("aria-current"); $("#p1").classList.remove("donep"); }
-    else {
-      $("#p2").setAttribute("aria-current", "step"); $("#p1").removeAttribute("aria-current"); $("#p1").classList.add("donep");
+    if (n === 2) {
       var d = detailValues();
       $("#sumText").textContent = (normArn($("#arn").value) ? "ARN-" + normArn($("#arn").value) : "No ARN") + " · " + d.name + (d.city ? " · " + d.city : "");
     }
@@ -813,7 +799,7 @@ table.mini{min-width:560px}
     if (!arn && st.source !== "manual") { setMsg("#arnMsg", "Enter the ARN number and tap Fetch details, or choose Enter details manually below.", "bad"); $("#arn").focus(); return; }
     if (!st.source) { setMsg("#detMsg", "Fetch the details for this ARN, or choose Enter details manually.", "bad"); $("#fetchBtn").focus(); return; }
     if (!confirmDetails()) return;
-    showSec(2); $("#prog").scrollIntoView({ block: "start" });
+    showSec(2); $("#viewEnquiry").scrollIntoView({ block: "start" });
   }
 
   $("#fetchBtn").addEventListener("click", doFetch);
@@ -824,11 +810,11 @@ table.mini{min-width:560px}
   });
   $("#manualBtn").addEventListener("click", function () { startManual(); setMsg("#arnMsg", "", ""); setMsg("#detMsg", "Fill in the details, then confirm. The ARN number is optional when you enter details manually.", ""); $("#mfdName").focus(); });
   $("#nextBtn").addEventListener("click", goNext);
-  $("#backBtn").addEventListener("click", function () { showSec(1); $("#prog").scrollIntoView({ block: "start" }); });
+  $("#backBtn").addEventListener("click", function () { showSec(1); $("#viewEnquiry").scrollIntoView({ block: "start" }); });
   [["chgPhone", "mfdPhone"], ["chgEmail", "mfdEmail"]].forEach(function (p) {
     $("#" + p[0]).addEventListener("click", function () {
       setMask(p[1], false); $("#" + p[1]).value = ""; $("#" + p[1]).focus();
-      if (st.confirmed) { st.confirmed = false; setChip("Edited: confirm again", "warn"); }
+      if (st.confirmed) { st.confirmed = false; }
     });
   });
   function normPhone(raw) {
@@ -840,7 +826,7 @@ table.mini{min-width:560px}
   $("#mfdPhone").addEventListener("change", function () { if (!isMasked("mfdPhone")) $("#mfdPhone").value = normPhone($("#mfdPhone").value); });
   DET.forEach(function (id) {
     $("#" + id).addEventListener("input", function () {
-      if (st.confirmed) { st.confirmed = false; setChip("Edited: confirm again", "warn"); }
+      if (st.confirmed) { st.confirmed = false; }
     });
   });
 
@@ -990,18 +976,18 @@ table.mini{min-width:560px}
     cal.view = null; cal.pick = false; cal.sel = ""; cal.hour = null; cal.none = false; renderCal();
     showSec(1);
   }
-  $("#clearBtn").addEventListener("click", function () { resetForm(); $("#prog").scrollIntoView({ block: "start" }); $("#arn").focus(); });
+  $("#clearBtn").addEventListener("click", function () { resetForm(); $("#viewEnquiry").scrollIntoView({ block: "start" }); $("#arn").focus(); });
   $("#arn").addEventListener("input", function () { $("#sentMsg").hidden = true; });
   $("#navEnquiry").addEventListener("click", function () {
     if ($("#done").hidden) return;
-    $("#done").hidden = true; $("#sentMsg").hidden = true; $("#enqForm").hidden = false; $("#prog").hidden = false;
+    $("#done").hidden = true; $("#sentMsg").hidden = true; $("#enqForm").hidden = false;
   });
 
   $("#enqForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var arn = normArn($("#arn").value);
     if ((!arn && st.source !== "manual") || !st.source || !st.confirmed) {
-      showSec(1); $("#prog").scrollIntoView({ block: "start" });
+      showSec(1); $("#viewEnquiry").scrollIntoView({ block: "start" });
       setMsg("#detMsg", "Complete the ARN number and MFD details, then confirm.", "bad"); return;
     }
     var svc = [];
@@ -1046,14 +1032,14 @@ table.mini{min-width:560px}
       setMsg("#sentMsg", bad ? "Enquiry for " + doc.name + " noted. " + note.text
         : "Thank you, " + doc.name + ". Your enquiry is submitted. " + callLine + (note.kind === "ok" ? "" : " " + note.text), bad ? "bad" : "ok");
       resetForm(); $("#sentMsg").hidden = false;
-      $("#enqForm").hidden = true; $("#prog").hidden = true; $("#done").hidden = false;
+      $("#enqForm").hidden = true; $("#done").hidden = false;
       $("#viewEnquiry").scrollIntoView({ block: "start" });
     }, function (e) {
       /* nothing was saved: the form stays as filled, so the MFD can correct it or try again */
       $("#submitBtn").disabled = false;
       var code = e && e.code;
       if (code === "SLOT_FULL" || code === "SLOT_CLOSED") { cal.hour = null; window.site.refreshPublic().then(renderCal, renderCal); $("#slotBox").scrollIntoView({ block: "center" }); }
-      if (code === "LOOKUP_EXPIRED" || code === "PHONE" || code === "EMAIL" || code === "NAME" || code === "BAD_ARN") { st.confirmed = false; showSec(1); setMsg("#detMsg", e.message, "bad"); $("#prog").scrollIntoView({ block: "start" }); }
+      if (code === "LOOKUP_EXPIRED" || code === "PHONE" || code === "EMAIL" || code === "NAME" || code === "BAD_ARN") { st.confirmed = false; showSec(1); setMsg("#detMsg", e.message, "bad"); $("#viewEnquiry").scrollIntoView({ block: "start" }); }
       setMsg("#formMsg", e && e.message ? e.message : "Your enquiry could not be sent. Check your internet and try again.", "bad");
     });
   });
