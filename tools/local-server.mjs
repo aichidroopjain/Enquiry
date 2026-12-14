@@ -30,7 +30,7 @@ if (process.env.LIVE_AMFI !== '1') {
 
 const { default: app } = await import('../api/index.js');
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css; charset=utf-8' };
 const port = Number(process.env.PORT || 8788);
 
 http.createServer(async (req, res) => {
