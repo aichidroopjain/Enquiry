@@ -8,7 +8,7 @@
 //   POST /api/auth/setup       creates the first admin login, or resets an admin PIN (needs SETUP_KEY)
 //   POST /api/auth/login       name + PIN
 //   GET  /api/sync             all leads, tasks, team and settings
-//   PUT | PATCH | DELETE /api/docs/<leads|tasks|staff|settings>/<id>
+//   PUT | PATCH | DELETE /api/docs/<enquiries|tasks|staff|settings>/<id>
 //
 // Nothing about a lead ever goes to a browser that is not signed in.
 import { scryptSync, randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
@@ -22,6 +22,7 @@ const MAX_BODY = 300 * 1024;
 const SERVICES = ['ddq', 'inc', 'merger'];
 const ROLES = ['Admin', 'Employee'];
 const COLS = ['enquiries', 'tasks', 'staff', 'settings'];
+const PAGES = ['/', '/admin', '/enquiry-form'];   // all three show the same page file; the page decides what to show
 
 const DEFAULT_SETTINGS = {
   days: [1, 2, 3, 4, 5, 6], hours: [10, 11, 12, 14, 15, 16, 17, 18], perSlot: 3, daysAhead: 21, blocked: [], closed: {},
@@ -46,9 +47,16 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, '');
+    let path = url.pathname.replace(/\/+$/, '') || '/';
+    // The page also sends the address it asked for in a header. It is used only if the host hands over a
+    // changed address (some hosts replace it with the function's own address, /api).
+    const asked = request.headers.get('x-ef-path') || '';
+    if (!path.startsWith('/api/') && /^\/api\/[a-z0-9/_-]+$/i.test(asked)) path = asked;
     try {
-      if (!path.startsWith('/api/')) throw new Fail('NOT_FOUND', 'Unknown address.', 404);
+      if (!path.startsWith('/api/')) {
+        if (PAGES.includes(path) && (request.method === 'GET' || request.method === 'HEAD') && env.PAGE) return env.PAGE(request);
+        throw new Fail('NOT_FOUND', 'Unknown address.', 404);
+      }
       if (!env.DB) throw new Fail('NO_DATABASE', 'The database is not connected yet. Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in the hosting settings.', 503);
       if (!secretOf(env)) throw new Fail('NOT_CONFIGURED', 'SECRET is not set in the hosting settings.', 503);
       const m = request.method;

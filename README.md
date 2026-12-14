@@ -13,7 +13,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | --- | --- | --- |
 | Page | `public/index.html` | The form and the Lead desk (one page, two views) |
 | Page data | `public/site.js` | Sends changes to the server and fetches other people's changes every 12 seconds |
-| Server | `src/server.js` | Checks and saves enquiries, looks ARNs up on AMFI, checks team sign-in |
+| Server | `src/backend.js` | Checks and saves enquiries, looks ARNs up on AMFI, checks team sign-in |
 | Database | `src/db.js` | Turso (libSQL). Tables are created by themselves on first use. All table names start with `ef_` |
 | Hosting | `vercel.json`, `api/index.js` | Vercel, Mumbai region |
 

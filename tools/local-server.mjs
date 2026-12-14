@@ -35,7 +35,14 @@ const port = Number(process.env.PORT || 8788);
 
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
-  if (path.startsWith('/api/')) {
+  // as on Vercel: a file in public/ is sent as it is, every other address goes to the function
+  const asFile = path !== '/' && !path.endsWith('/') && await readFile(join(root, normalize(path))).catch(() => null);
+  if (asFile) {
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
+    res.end(asFile);
+    return;
+  }
+  {
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const request = new Request('http://localhost:' + port + req.url, {
@@ -46,14 +53,5 @@ http.createServer(async (req, res) => {
     res.writeHead(out.status, Object.fromEntries(out.headers));
     res.end(Buffer.from(await out.arrayBuffer()));
     return;
-  }
-  const file = ['/', '/admin', '/admin/', '/enquiry-form'].includes(path) ? '/index.html' : normalize(path);
-  try {
-    const data = await readFile(join(root, file));
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
-    res.end(data);
-  } catch (e) {
-    res.writeHead(404, { 'content-type': 'text/plain' });
-    res.end('Not found');
   }
 }).listen(port, () => console.log('Enquiry form is running at http://localhost:' + port + '  (setup key: ' + process.env.SETUP_KEY + ')'));

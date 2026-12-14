@@ -19,7 +19,7 @@
 
   function fail(code, message) { var e = new Error(message || code); e.code = code; return e; }
   function api(method, path, body) {
-    var headers = { "accept": "application/json" };
+    var headers = { "accept": "application/json", "x-ef-path": path.split("?")[0] };
     if (body !== undefined) headers["content-type"] = "application/json";
     if (token) headers.authorization = "Bearer " + token;
     return fetch(path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" }).then(function (res) {
