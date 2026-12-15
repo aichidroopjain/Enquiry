@@ -63,10 +63,10 @@ try {
   // ---- confirmation email
   const first = inbox.find(m => m.rcpt.includes('contact@aravaliwealth.example'));
   check('enquiry answers that the email went', e1.emailed === true);
-  check('confirmation email reaches the MFD', !!first && first.mail.subject.includes(e1.ref) && first.mail.from.text.includes('The Excelist'), inbox.map(m => m.rcpt).join());
+  check('confirmation email reaches the MFD', !!first && first.mail.subject === 'Enquiry received: Aravali Wealth Services (' + e1.ref + ')' && first.mail.from.text.includes('The Excelist'), inbox.map(m => m.rcpt).join());
   check('email shows slot, masked number and reference', !!first && first.mail.subject.startsWith('Enquiry received: ') && first.mail.html.includes('Your call') && first.mail.html.includes('900***0101') && !first.mail.html.includes('9000000101') && first.mail.text.includes(e1.ref));
   check('email carries the calendar invite', !!first && first.mail.attachments.length === 1 && first.mail.attachments[0].contentType === 'text/calendar' && first.mail.attachments[0].content.toString().includes('DTSTART:' + date.replace(/-/g, '') + 'T' + String(hour - 6).padStart(2, '0') + '3000Z'), first && first.mail.attachments.map(a => a.contentType + a.content.toString()).join());
-  check('email links point to the site and to Google Calendar', !!first && first.mail.html.includes('https://enq.example.test/api/public/calendar?d=' + date) && first.mail.html.includes('https://calendar.google.com/calendar/render?') && first.mail.html.includes('https://enq.example.test/logo.png'));
+  check('email links point to the site and to Google Calendar', !!first && first.mail.html.includes('https://enq.example.test/api/public/calendar?d=' + date) && first.mail.attachments[0].content.toString().includes('SUMMARY:Aravali Wealth Services: call from The Excelist') && first.mail.html.includes('text=Aravali+Wealth+Services%3A+call+from+The+Excelist') && first.mail.html.includes('https://calendar.google.com/calendar/render?') && first.mail.html.includes('https://enq.example.test/logo.png'));
   const link = first && (first.mail.text.match(/Change day or time: (\S+)/) || [])[1];
   check('email has the MFD\'s own change link and our own icons', !!link && link.startsWith('https://enq.example.test/reschedule?ref=' + e1.ref + '&t=') && first.mail.html.includes(link.replace(/&/g, '&amp;')) && ['calendar-white', 'calendar-navy', 'clock-navy', 'work', 'video', 'photos', 'community'].every(f => first.mail.html.includes('https://enq.example.test/mail/' + f + '.png')));
   const key = link ? new URL(link).searchParams.get('t') : '';
@@ -74,8 +74,12 @@ try {
   check('no email when the MFD gave none', !inbox.some(m => m.mail.html.includes('Manual MFD')));
   check('one email for each saved enquiry, none for refused ones', inbox.filter(m => m.rcpt.includes('contact@aravaliwealth.example')).length === 2, inbox.length);
   check('signature has the company, contact details and social links', !!first && first.mail.html.includes('The Excelist Learning Solutions Private Limited') && first.mail.html.includes('+91 9414428749') && ['https://www.linkedin.com/in/chidrup-jain-21b353276/', 'https://youtube.com/@the.excelist?si=m6ShUbBy6aozCbWR', 'https://www.instagram.com/the.excelist/', 'https://www.facebook.com/profile.php?id=61588519837488'].every(u => first.mail.html.includes(u.replace(/&/g, '&amp;')) && first.mail.text.includes(u)));
-  const ics = await fetch(base + '/api/public/calendar?d=' + date + '&h=' + hour + '&ref=' + e1.ref);
+  const icsUrl = first ? (first.mail.text.match(/Apple or Outlook: (\S+)/) || [])[1].replace('https://enq.example.test', base) : '';
+  const ics = await fetch(icsUrl);
   const icsText = await ics.text();
+  check('calendar link from the email carries the MFD name', icsText.includes('SUMMARY:Aravali Wealth Services: call from The Excelist'), icsText.slice(0, 400));
+  const forged = await (await fetch(icsUrl.replace('Aravali', 'Forged'))).text();
+  check('an edited calendar link loses the name', forged.includes('SUMMARY:Call from The Excelist') && !forged.includes('Forged'), forged.slice(0, 400));
   check('calendar link gives a calendar file', ics.status === 200 && ics.headers.get('content-type').startsWith('text/calendar') && icsText.includes('BEGIN:VEVENT') && icsText.includes('UID:' + e1.ref + '@') && icsText.includes('SEQUENCE:0') && icsText.includes('TRIGGER:-PT15M'), icsText.slice(0, 200));
   check('calendar link refuses junk', (await fetch(base + '/api/public/calendar?d=tomorrow&h=99')).status === 400);
   check('email preview needs sign-in', (await call('POST', '/api/mail/preview', {})).status === 401);
@@ -148,7 +152,7 @@ try {
   const moved = await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour2 });
   check('call time changed', moved.ok && moved.contactHour === hour2 && moved.changesLeft === 2 && moved.emailed === true, JSON.stringify(moved));
   const upd = inbox[nMail];
-  check('email about the change, with an invite that replaces the old one', inbox.length === nMail + 1 && upd.mail.subject.startsWith('Call time changed: ' + e1.ref) && upd.mail.html.includes('Your call time is updated') && upd.mail.attachments.length === 1 && upd.mail.attachments[0].content.toString().includes('UID:' + e1.ref + '@') && upd.mail.attachments[0].content.toString().includes('SEQUENCE:1') && upd.mail.attachments[0].content.toString().includes('T' + String(hour2 - 6).padStart(2, '0') + '3000Z'), upd && upd.mail.subject);
+  check('email about the change, with an invite that replaces the old one', inbox.length === nMail + 1 && upd.mail.subject === 'Call time changed: Aravali Wealth Services (' + e1.ref + ')' && upd.mail.html.includes('Aravali Wealth Services, your call time is updated') && upd.mail.attachments.length === 1 && upd.mail.attachments[0].content.toString().includes('UID:' + e1.ref + '@') && upd.mail.attachments[0].content.toString().includes('SEQUENCE:1') && upd.mail.attachments[0].content.toString().includes('T' + String(hour2 - 6).padStart(2, '0') + '3000Z'), upd && upd.mail.subject);
   cfg = await call('GET', '/api/public/config');
   check('old slot freed, new slot held', cfg.booked[date][hour] === 2 && cfg.booked[date][hour2] === 1, JSON.stringify(cfg.booked));
   data = await call('GET', '/api/sync', undefined, A);
@@ -165,7 +169,7 @@ try {
   check('rescheduling by the team needs sign-in', (await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: date, contactHour: hour2 })).status === 401);
   let nM = inbox.length;
   const sm = await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: date, contactHour: cfg.settings.hours[4], email: true, note: 'MFD asked on phone' }, E);
-  check('employee reschedules a call and the MFD is emailed', sm.ok && sm.emailed === true && /sent to the MFD/.test(sm.mailNote) && inbox.length === nM + 1 && inbox[nM].mail.subject.startsWith('Call time changed: ' + e7.ref) && inbox[nM].rcpt.includes('staffmoves@tester.example'), JSON.stringify(sm));
+  check('employee reschedules a call and the MFD is emailed', sm.ok && sm.emailed === true && /sent to the MFD/.test(sm.mailNote) && inbox.length === nM + 1 && inbox[nM].mail.subject === 'Call time changed: Staff Moves (' + e7.ref + ')' && inbox[nM].rcpt.includes('staffmoves@tester.example'), JSON.stringify(sm));
   data = await call('GET', '/api/sync', undefined, A);
   let sl = data.enquiries.find(r => r.id === e7.ref).data;
   check('trail names the employee and the note; MFD keeps its own three changes', sl.contactHour === cfg.settings.hours[4] && sl.calSeq === 1 && sl.reschedules === undefined && sl.history.some(h => h.by === 'Bhavit' && /^Call time changed from .* to .*\. Note: MFD asked on phone$/.test(h.text)), JSON.stringify(sl.history));
@@ -175,7 +179,7 @@ try {
   check('reschedule without email when unticked', quiet.ok && quiet.emailed === false && inbox.length === nM, JSON.stringify(quiet));
   const fday = openDay(cfg);
   const fu = await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: fday, updatedAt: new Date().toISOString(), _email: 'followup' }, E);
-  check('follow-up date emails the MFD', fu.ok && fu.emailed === true && inbox.length === nM + 1 && inbox[nM].mail.subject.startsWith('Next follow-up on ') && inbox[nM].mail.html.includes('Next follow-up') && inbox[nM].mail.attachments.length === 1 && inbox[nM].mail.attachments[0].filename === 'Follow-up from The Excelist.ics' && inbox[nM].mail.attachments[0].content.toString().includes('DTSTART;VALUE=DATE:' + fday.replace(/-/g, '')), JSON.stringify(fu) + (inbox[nM] ? inbox[nM].mail.subject : ''));
+  check('follow-up date emails the MFD', fu.ok && fu.emailed === true && inbox.length === nM + 1 && inbox[nM].mail.subject.startsWith('Next follow-up on ') && inbox[nM].mail.subject.endsWith(': Staff Moves (' + e7.ref + ')') && inbox[nM].mail.attachments[0].content.toString().includes('SUMMARY:Staff Moves: follow-up from The Excelist') && inbox[nM].mail.html.includes('Next follow-up') && inbox[nM].mail.attachments.length === 1 && inbox[nM].mail.attachments[0].filename === 'Follow-up from The Excelist.ics' && inbox[nM].mail.attachments[0].content.toString().includes('DTSTART;VALUE=DATE:' + fday.replace(/-/g, '')), JSON.stringify(fu) + (inbox[nM] ? inbox[nM].mail.subject : ''));
   data = await call('GET', '/api/sync', undefined, A);
   sl = data.enquiries.find(r => r.id === e7.ref).data;
   check('the wish is not stored on the lead; trail notes the email', sl._email === undefined && sl.followUp === fday && sl.history.some(h => /Email about the follow-up date sent to staffmoves@tester.example, with the calendar entry/.test(h.text)), JSON.stringify(sl.history.slice(-2)));

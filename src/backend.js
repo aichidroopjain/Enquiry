@@ -366,6 +366,8 @@ async function publicEnquiry(env, request, b) {
 const MAILS_PER_DAY = 8;       // the confirmation, and the emails that follow changes of the call time or a new follow-up date
 const MAX_CHANGES = 3;         // how often an MFD may change the call time through the link
 // The MFD's own link in the email. Its last part can only be made by this server, so nobody can open another enquiry by guessing.
+// the seal on a calendar link; with it the server knows the name in the link is the one it wrote
+const calendarSeal = env => text => hmac(env, 'calendar.' + text).slice(0, 24);
 const manageKey = (env, ref) => hmac(env, 'manage.' + ref).slice(0, 32);
 const manageUrl = (env, request, ref) => `${siteOf(env, request)}/reschedule?ref=${encodeURIComponent(ref)}&t=${manageKey(env, ref)}`;
 const siteOf = (env, request) => str(env.SITE_URL, 200).replace(/\/+$/, '') || new URL(request.url).origin;
@@ -391,7 +393,7 @@ async function emailLead(env, request, doc, kind) {
     try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), MAILS_PER_DAY, 86400); }
     catch (err) { result = { ok: false, error: `${MAILS_PER_DAY} emails were already sent to this address today` }; }
     const open = !['Closed', 'Converted'].includes(doc.status || 'New');
-    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request), manageUrl: open ? manageUrl(env, request, doc.ref) : '', ...kind }) });
+    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request), manageUrl: open ? manageUrl(env, request, doc.ref) : '', sign: calendarSeal(env), ...kind }) });
     const now = nowIso(), invite = kind.followUp ? ', with the calendar entry' : validSlot(doc.contactDate, doc.contactHour) ? ', with the calendar invite' : '';
     const latest = (await getDoc(env, 'enquiries', doc.ref)) || doc;
     latest.mail = { status: result.ok ? 'sent' : 'failed', at: now, to: doc.email, error: result.ok ? '' : result.error };
@@ -413,7 +415,11 @@ async function publicCalendar(env, url) {
   const allDay = url.searchParams.get('f') === '1';
   if (allDay ? !validDay(ymd) : !validSlot(ymd, hour)) throw new Fail('BAD_SLOT', 'This calendar link is not complete.', 400);
   const change = Math.min(99, Math.max(0, Number(url.searchParams.get('n')) || 0));
-  return new Response(calendarFile({ ymd, hour, allDay, ref, host: url.host, mail: await readMail(env), change }), {
+  // the MFD's name goes in the title only when the link carries this server's seal, so an edited link gets the plain title
+  const raw = url.search.slice(1), cut = raw.lastIndexOf('&s=');
+  const sealed = cut > 0 && sameText(raw.slice(cut + 3), calendarSeal(env)(raw.slice(0, cut)));
+  const name = sealed ? str(url.searchParams.get('nm'), 120) : '';
+  return new Response(calendarFile({ ymd, hour, allDay, ref, name, host: url.host, mail: await readMail(env), change }), {
     headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${allDay ? 'Follow-up from' : 'Call with'} The Excelist.ics"`, 'cache-control': 'no-store' },
   });
 }
@@ -487,7 +493,7 @@ async function mailSample(env, request, me, b, send) {
   if (b.noSlot) { lead.contactDate = ''; lead.contactHour = null; }
   if (b.changed) lead.calSeq = 1;
   const followUp = b.followUp ? istDay(5) : '';
-  const email = confirmationEmail({ lead, mail, site: siteOf(env, request), manageUrl: `${siteOf(env, request)}/reschedule?ref=${lead.ref}&t=sample`, changed: !!b.changed, followUp });
+  const email = confirmationEmail({ lead, mail, site: siteOf(env, request), manageUrl: `${siteOf(env, request)}/reschedule?ref=${lead.ref}&t=sample`, changed: !!b.changed, followUp, sign: calendarSeal(env) });
   if (!send) return { ok: true, subject: email.subject, html: email.html };
   const to = str(b.to, 120);
   if (!validEmail(to)) throw new Fail('EMAIL', 'Enter a valid email address to send the test to.');

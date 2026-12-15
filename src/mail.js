@@ -61,7 +61,8 @@ function stamp(ymd, hour) {
 }
 export const validSlot = (ymd, hour) => /^\d{4}-\d{2}-\d{2}$/.test(String(ymd)) && !isNaN(Date.parse(ymd + 'T00:00:00Z')) && Number.isInteger(hour) && hour >= 0 && hour <= 23;
 
-const EVENT_TITLE = 'Call with The Excelist team', FOLLOW_TITLE = 'Follow-up from The Excelist team';
+// The calendar entry is titled with the MFD's name, so it reads right in the MFD's calendar and in the team's copy alike.
+const eventTitle = (name, allDay) => { const who = one(name, 120), what = allDay ? 'follow-up from The Excelist' : 'call from The Excelist'; return who ? `${who}: ${what}` : what[0].toUpperCase() + what.slice(1); };
 const dayStamp = (ymd, plus = 0) => { const d = new Date(Date.parse(ymd + 'T00:00:00Z') + plus * 864e5); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`; };
 export const validDay = ymd => /^\d{4}-\d{2}-\d{2}$/.test(String(ymd)) && !isNaN(Date.parse(ymd + 'T00:00:00Z'));
 function eventNotes(mail, ref, allDay) {
@@ -76,7 +77,7 @@ const icsText = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replac
 const fold = line => line.match(/.{1,73}/gu).join('\r\n ');
 // The calendar file (.ics): opens in Apple Calendar, Outlook, Google Calendar and most phones.
 // One enquiry has one call entry and one follow-up entry; a later file with a higher "change" number replaces the earlier entry.
-export function calendarFile({ ymd, hour, allDay = false, ref = '', host = 'theexcelist.com', mail = DEFAULT_MAIL, change = 0 }) {
+export function calendarFile({ ymd, hour, allDay = false, ref = '', name = '', host = 'theexcelist.com', mail = DEFAULT_MAIL, change = 0 }) {
   const now = new Date();
   const made = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   return [
@@ -86,16 +87,16 @@ export function calendarFile({ ymd, hour, allDay = false, ref = '', host = 'thee
     `SEQUENCE:${Number(change) || 0}`,
     `DTSTAMP:${made}`,
     ...(allDay ? [`DTSTART;VALUE=DATE:${dayStamp(ymd)}`, `DTEND;VALUE=DATE:${dayStamp(ymd, 1)}`] : [`DTSTART:${stamp(ymd, hour)}`, `DTEND:${stamp(ymd, hour + 1)}`]),
-    `SUMMARY:${icsText(allDay ? FOLLOW_TITLE : EVENT_TITLE)}`,
+    `SUMMARY:${icsText(eventTitle(name, allDay))}`,
     `DESCRIPTION:${icsText(eventNotes(mail, ref, allDay).join('\n'))}`,
     'LOCATION:Phone call',
     'STATUS:CONFIRMED',
-    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${allDay ? 'The Excelist team follows up with you today' : 'Call with The Excelist team in 15 minutes'}`, `TRIGGER:${allDay ? 'PT9H' : '-PT15M'}`, 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(eventTitle(name, allDay))}${allDay ? ' today' : ' in 15 minutes'}`, `TRIGGER:${allDay ? 'PT9H' : '-PT15M'}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ].map(fold).join('\r\n') + '\r\n';
 }
-function googleLink({ ymd, hour, allDay, ref, mail }) {
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: allDay ? FOLLOW_TITLE : EVENT_TITLE,
+function googleLink({ ymd, hour, allDay, ref, name, mail }) {
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: eventTitle(name, allDay),
     dates: allDay ? `${dayStamp(ymd)}/${dayStamp(ymd, 1)}` : `${stamp(ymd, hour)}/${stamp(ymd, hour + 1)}`, details: eventNotes(mail, ref, allDay).join('\n'), location: 'Phone call' });
   return 'https://calendar.google.com/calendar/render?' + q;
 }
@@ -109,22 +110,34 @@ const icon = (base, file, size) => `<img src="${esc(base)}/mail/${file}.png" wid
 const button = (href, label, solid, pic) => `<a href="${esc(href)}" target="_blank" style="display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:8px;font-family:${FONT};font-size:14px;font-weight:bold;text-decoration:none;${solid ? `background:${NAVY};color:#ffffff;border:2px solid ${NAVY}` : `background:#ffffff;color:${NAVY};border:2px solid ${NAVY}`}">${pic}${esc(label)}</a>`;
 const row = (label, value) => `<tr><td style="padding:8px 14px;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:13px;color:${MUTED};width:30%;vertical-align:top">${esc(label)}</td><td style="padding:8px 14px;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:14px;color:${INK};vertical-align:top">${value}</td></tr>`;
 
+// The link behind the "Apple or Outlook" button: the calendar file for this slot or follow-up day.
+function calendarLink(base, { ymd, hour, allDay, ref, name, change }, sign) {
+  const q = new URLSearchParams({ d: ymd });
+  if (allDay) q.set('f', '1'); else q.set('h', String(hour));
+  q.set('ref', ref);
+  if (change) q.set('n', String(change));
+  if (name && sign) q.set('nm', one(name, 120));
+  const text = q.toString();
+  return `${base}/api/public/calendar?${text}${sign ? '&s=' + sign(text) : ''}`;
+}
+
 // Builds the email for one enquiry.
 //   site       the address of the form, for example https://enq.theexcelist.com
 //   manageUrl  the MFD's own link to change the day or time of the call
 //   changed    true for the email that follows a change of the call time
 //   followUp   a date (YYYY-MM-DD): the email that tells the MFD the next follow-up date set by the team
-export function confirmationEmail({ lead, mail: rawMail, site, manageUrl = '', changed = false, followUp = '' }) {
-  if (followUp) return followUpEmail({ lead, mail: rawMail, site, manageUrl, followUp });
+//   sign       makes the seal for the calendar link, so the name in it cannot be altered (given by the server)
+export function confirmationEmail({ lead, mail: rawMail, site, manageUrl = '', changed = false, followUp = '', sign = null }) {
+  if (followUp) return followUpEmail({ lead, mail: rawMail, site, manageUrl, followUp, sign });
   const mail = normMail(rawMail), base = String(site || '').replace(/\/+$/, ''), host = base.replace(/^https?:\/\//, '') || 'theexcelist.com';
   const change = Number(lead.calSeq ?? lead.reschedules) || 0;
-  const slot = validSlot(lead.contactDate, lead.contactHour) ? { ymd: lead.contactDate, hour: lead.contactHour, ref: lead.ref, mail, change } : null;
+  const slot = validSlot(lead.contactDate, lead.contactHour) ? { ymd: lead.contactDate, hour: lead.contactHour, ref: lead.ref, name: lead.name, mail, change } : null;
   const time = slot ? `${niceHour(slot.hour)} to ${niceHour(slot.hour + 1)} IST` : '';
   const phoneShown = maskPhone(String(lead.phone || ''));
   const services = (lead.svc || []).map(s => SERVICE_NAMES[s]).filter(Boolean);
   const message = String(lead.message || '').trim(), shortMessage = message.length > 300 ? message.slice(0, 300) + '…' : message;
-  const icsLink = slot ? `${base}/api/public/calendar?d=${slot.ymd}&h=${slot.hour}&ref=${encodeURIComponent(lead.ref)}${change ? '&n=' + change : ''}` : '';
-  const subject = `${changed ? 'Call time changed' : 'Enquiry received'}: ${lead.ref} | The Excelist`;
+  const icsLink = slot ? calendarLink(base, slot, sign) : '';
+  const subject = `${changed ? 'Call time changed' : 'Enquiry received'}: ${one(lead.name, 80)} (${lead.ref})`;
   const social = SOCIAL.filter(([k]) => mail[k]);
   const contactBits = [mail.phone && `<a href="tel:${esc(mail.phone.replace(/[^\d+]/g, ''))}" style="color:${NAVY};text-decoration:none">${esc(mail.phone)}</a>`,
     mail.replyTo && `<a href="mailto:${esc(mail.replyTo)}" style="color:${NAVY};text-decoration:none">${esc(mail.replyTo)}</a>`,
@@ -146,7 +159,7 @@ export function confirmationEmail({ lead, mail: rawMail, site, manageUrl = '', c
 
   <tr><td style="padding:24px 28px 0">
     <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${SKY}">${changed ? 'Call time changed' : 'Enquiry received'}</p>
-    <h1 style="margin:0 0 10px;font-family:${FONT};font-size:23px;line-height:1.25;color:${NAVY}">${changed ? 'Your call time is updated' : 'Thank you, ' + esc(lead.name)}</h1>
+    <h1 style="margin:0 0 10px;font-family:${FONT};font-size:23px;line-height:1.25;color:${NAVY}">${changed ? esc(lead.name) + ', your call time is updated' : 'Thank you, ' + esc(lead.name)}</h1>
     <p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK}">${lead1}</p>
   </td></tr>
 
@@ -194,7 +207,7 @@ ${details.length ? `
 
   const part = lines => lines.filter(Boolean).join('\n');
   const text = [
-    part([changed ? 'Your call time is updated' : `Thank you, ${lead.name}`,
+    part([changed ? `${lead.name}, your call time is updated` : `Thank you, ${lead.name}`,
       (changed ? (slot ? 'Your call with our team has been moved to the time below.' : 'Your call slot has been removed.') : 'Your enquiry is with our team.') + ` Reference: ${lead.ref}.`]),
     part(['YOUR CALL',
       slot ? `${niceDate(slot.ymd)}, ${time}, on your number ${phoneShown}` : `We will call you at a convenient time, on your number ${phoneShown}`,
@@ -250,12 +263,12 @@ const signText = mail => [mail.signName, mail.signRole, COMPANY, 'Educate - Elev
 const footText = host => `Sent because an enquiry was submitted on ${host} with consent to be contacted. Not you, or want us to stop? Reply to this email.\n${COMPANY} - CIN U85499RJ2025PTC107931`;
 
 // The email that tells the MFD the next follow-up date the team has set.
-function followUpEmail({ lead, mail: rawMail, site, manageUrl, followUp }) {
+function followUpEmail({ lead, mail: rawMail, site, manageUrl, followUp, sign }) {
   const mail = normMail(rawMail), base = String(site || '').replace(/\/+$/, ''), host = base.replace(/^https?:\/\//, '') || 'theexcelist.com';
-  const day = { ymd: followUp, allDay: true, ref: lead.ref, mail, change: Number(lead.followSeq) || 0 };
+  const day = { ymd: followUp, allDay: true, ref: lead.ref, name: lead.name, mail, change: Number(lead.followSeq) || 0 };
   const phoneShown = maskPhone(String(lead.phone || ''));
-  const icsLink = `${base}/api/public/calendar?d=${followUp}&f=1&ref=${encodeURIComponent(lead.ref)}${day.change ? '&n=' + day.change : ''}`;
-  const subject = `Next follow-up on ${niceDate(followUp).replace(/^\w+, /, '').replace(/ \d{4}$/, '')}: ${lead.ref} | The Excelist`;
+  const icsLink = calendarLink(base, day, sign);
+  const subject = `Next follow-up on ${niceDate(followUp).replace(/^\w+, /, '').replace(/ \d{4}$/, '')}: ${one(lead.name, 80)} (${lead.ref})`;
   const body = `
   <tr><td style="padding:24px 28px 0">
     <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${SKY}">Follow-up planned</p>
