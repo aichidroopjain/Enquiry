@@ -14,6 +14,7 @@
 //   POST /api/leads/add        a team member adds a lead by hand, with the same details as the enquiry form
 //   POST /api/leads/reschedule a team member changes the day or time of a lead's call
 //   POST /api/mail/preview | /api/mail/test   the emails with a sample enquiry (admin)
+//   POST /api/me/pin           a team member changes their own PIN (the present PIN is asked for)
 //   PUT  /api/me/signature     a team member's own email signature;  POST /api/me/signature/preview shows it on a sample email
 //   PUT | PATCH | DELETE /api/docs/<enquiries|tasks|staff|settings>/<id>
 //
@@ -79,6 +80,7 @@ export default {
       if (m === 'POST' && (path === '/api/mail/preview' || path === '/api/mail/test')) return json(await mailSample(env, request, await staffOf(env, request), await body(request), path.endsWith('/test')));
       if (m === 'POST' && path === '/api/auth/setup') return json(await authSetup(env, request, await body(request)));
       if (m === 'POST' && path === '/api/auth/login') return json(await authLogin(env, request, await body(request)));
+      if (m === 'POST' && path === '/api/me/pin') return json(await myPin(env, await staffOf(env, request), await body(request)));
       if ((m === 'PUT' && path === '/api/me/signature') || (m === 'POST' && path === '/api/me/signature/preview')) return json(await mySignature(env, request, await staffOf(env, request), await body(request), m === 'PUT'));
       if (m === 'GET' && path === '/api/sync') return json(await sync(env, await staffOf(env, request), url.searchParams.get('v')));
       const doc = path.match(/^\/api\/docs\/([a-z]+)\/([A-Za-z0-9_-]{1,64})$/);
@@ -594,6 +596,24 @@ async function authSetup(env, request, b) {
   }
   configCache.at = 0;
   return { ok: true, id, token: sessionToken(env, id, stamp) };
+}
+
+// A signed-in team member changes their own PIN. The present PIN is checked first, with the same lock after five wrong tries,
+// so a computer left signed in is not enough to take over the login. Every other sign-in of this person ends; this one continues.
+async function myPin(env, me, b) {
+  if (!validPin(b.pin)) throw new Fail('PIN', 'The new PIN must be 4 to 6 digits.');
+  const row = await env.DB.first('SELECT * FROM ef_staff_auth WHERE id = ?', [me.id]);
+  if (!row) throw new Fail('SIGN_IN', 'Sign in to continue.', 401);
+  if (Number(row.locked_until) > Date.now()) throw new Fail('LOCKED', 'Too many wrong PINs. This login is locked for 15 minutes.', 429);
+  if (!pinMatches(b.current, row.pin_hash)) {
+    const fails = Number(row.fails) + 1;
+    await env.DB.run('UPDATE ef_staff_auth SET fails = ?, locked_until = ? WHERE id = ?', [fails >= 5 ? 0 : fails, fails >= 5 ? Date.now() + 15 * 60e3 : 0, me.id]);
+    throw new Fail('WRONG_PIN', 'The present PIN is not right.', 403);
+  }
+  if (String(b.pin) === String(b.current)) throw new Fail('SAME_PIN', 'The new PIN is the same as the present one. Choose a different PIN.');
+  const stamp = newStamp();
+  await env.DB.run('UPDATE ef_staff_auth SET pin_hash = ?, stamp = ?, fails = 0, locked_until = 0 WHERE id = ?', [hashPin(b.pin), stamp, me.id]);
+  return { ok: true, id: me.id, token: sessionToken(env, me.id, stamp) };
 }
 
 async function authLogin(env, request, b) {

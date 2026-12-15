@@ -6,7 +6,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | --- | --- | --- |
 | `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services, enquiry box, preferred day and time, consent |
 | `/reschedule?...` | An MFD, from the link in the confirmation email | Change the day or time of the call |
-| `/admin` | The Excelist team | The admin portal (Lead desk), with the menus Today, Leads, Tasks, Slot calendar and Setting (Team, Email, Consent terms, My signature; an employee sees only My signature there): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
+| `/admin` | The Excelist team | The admin portal (Lead desk), with the menus Today, Leads, Tasks, Slot calendar and Setting (Team, Email, Consent terms, My signature, Change PIN; an employee sees only My signature and Change PIN there): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
 
 ## How it is built
 
@@ -29,6 +29,7 @@ In the admin portal, Leads > "Add lead" opens the same form the MFD fills on the
 - The full contact number and email from AMFI stay on the server. When the MFD confirms them, the server fills them into the enquiry.
 - The admin portal opens only at `/admin`. The enquiry form shows no link to it and never loads leads, even on a computer where staff are signed in.
 - Leads, tasks and team names are sent only to a signed-in team member.
+- Every admin and employee can change their own PIN under Setting > Change PIN; the present PIN is asked for first. An admin can still set a new PIN for anyone under Setting > Team.
 - Team PINs are stored as a one-way hash. Five wrong PINs lock a login for 15 minutes. Changing a PIN or deactivating a login signs that person out at once.
 - Only an admin can delete leads or tasks, change slot settings and consent terms, or manage logins.
 

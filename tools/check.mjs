@@ -235,6 +235,24 @@ try {
   check('settings reach the form, cleaned', cfg.settings.perSlot === 2 && cfg.settings.blocked.join() === date);
   check('blocked day refused', (await call('POST', '/api/public/enquiry', { ...good })).code === 'SLOT_CLOSED');
 
+  // ---- a team member changes their own PIN
+  await call('PATCH', '/api/docs/staff/semp1', { pin: '4321' }, A);
+  const p1 = await call('POST', '/api/auth/login', { name: 'Bhavit', pin: '4321' });
+  const p2 = await call('POST', '/api/auth/login', { name: 'Bhavit', pin: '4321' });   // the same person on a second device
+  check('changing a PIN needs sign-in', (await call('POST', '/api/me/pin', { current: '4321', pin: '8642' })).status === 401);
+  const wrongPin = await call('POST', '/api/me/pin', { current: '0000', pin: '8642' }, p1.token);
+  check('the present PIN must be right, and a wrong one does not sign out', wrongPin.code === 'WRONG_PIN' && wrongPin.status === 403 && (await call('GET', '/api/sync', undefined, p1.token)).ok);
+  check('new PIN must be 4 to 6 digits and different', (await call('POST', '/api/me/pin', { current: '4321', pin: '12' }, p1.token)).code === 'PIN' && (await call('POST', '/api/me/pin', { current: '4321', pin: 'abcd' }, p1.token)).code === 'PIN' && (await call('POST', '/api/me/pin', { current: '4321', pin: '4321' }, p1.token)).code === 'SAME_PIN');
+  const changed = await call('POST', '/api/me/pin', { current: '4321', pin: '8642' }, p1.token);
+  check('employee changes the own PIN and stays signed in here', changed.ok && !!changed.token && (await call('GET', '/api/sync', undefined, changed.token)).ok);
+  check('the earlier sign-ins end, also on the other device', (await call('GET', '/api/sync', undefined, p1.token)).status === 401 && (await call('GET', '/api/sync', undefined, p2.token)).status === 401);
+  check('old PIN refused, new PIN accepted', (await call('POST', '/api/auth/login', { name: 'Bhavit', pin: '4321' })).code === 'WRONG' && (await call('POST', '/api/auth/login', { name: 'Bhavit', pin: '8642' })).ok);
+  const stillEmp = (await call('GET', '/api/sync', undefined, A)).staff.find(p => p.id === 'semp1').data;
+  check('changing a PIN changes nothing else on the login', stillEmp.role === 'Employee' && stillEmp.sign.name === 'Bhavit Sharma' && !/pin|hash/i.test(JSON.stringify(stillEmp)));
+  for (let i = 0; i < 5; i++) await call('POST', '/api/me/pin', { current: '0000', pin: '1357' }, changed.token);
+  check('five wrong present PINs lock the login', (await call('POST', '/api/me/pin', { current: '8642', pin: '1357' }, changed.token)).code === 'LOCKED');
+  await call('PATCH', '/api/docs/staff/semp1', { pin: '4321' }, A);     // an admin reset also clears the lock
+
   // ---- keeping logins safe
   check('last admin cannot be deactivated', (await call('PATCH', '/api/docs/staff/' + admin.id, { active: false }, A)).code === 'LAST_ADMIN');
   check('last admin cannot be demoted', (await call('PATCH', '/api/docs/staff/' + admin.id, { role: 'Employee' }, A)).code === 'LAST_ADMIN');

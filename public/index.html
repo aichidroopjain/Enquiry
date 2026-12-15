@@ -454,6 +454,7 @@ table.mini{min-width:560px}
     <a href="#email" id="subMail">Email</a>
     <a href="#terms" id="subTerms">Consent terms</a>
     <a href="#signature" id="subSign">My signature</a>
+    <a href="#pin" id="subPin">Change PIN</a>
   </nav>
 
   <div id="admHome">
@@ -586,6 +587,19 @@ table.mini{min-width:560px}
     </section>
   </div>
 
+  <div id="admPin" hidden>
+    <section class="panel" aria-labelledby="pnH" style="margin-top:16px">
+      <h2 id="pnH">Change my PIN</h2>
+      <p class="msg">The PIN you sign in with. After the change you stay signed in here; any other phone or computer where you were signed in is signed out.</p>
+      <div class="grid2">
+        <div class="f"><label for="pnOld">Present PIN</label><input class="in" id="pnOld" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>
+        <div class="f"><label for="pnNew">New PIN (4 to 6 digits)</label><input class="in" id="pnNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+        <div class="f"><label for="pnNew2">Repeat the new PIN</label><input class="in" id="pnNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+      </div>
+      <div class="row"><button type="button" class="btn primary" id="pnSave">Change PIN</button><p class="msg" id="pnMsg" role="status"></p></div>
+    </section>
+  </div>
+
   <div id="admMail" hidden>
     <section class="panel" aria-labelledby="mailH" style="margin-top:16px">
       <h2 id="mailH">Confirmation email</h2>
@@ -708,7 +722,7 @@ table.mini{min-width:560px}
   function normArn(v) { return String(v || "").replace(/\D/g, ""); }
 
   /* ---------- Views ---------- */
-  var SUB_KEYS = ["Home", "Enq", "Lead", "Add", "Tasks", "Slots", "Team", "Terms", "Mail", "Sign"];
+  var SUB_KEYS = ["Home", "Enq", "Lead", "Add", "Tasks", "Slots", "Team", "Terms", "Mail", "Sign", "Pin"];
   function showSub(sub) {
     SUB_KEYS.forEach(function (k) {
       $("#adm" + k).hidden = k !== sub;
@@ -720,14 +734,14 @@ table.mini{min-width:560px}
     $("#setNav").hidden = !inSet;
     if (inSet) $("#subSet").setAttribute("aria-current", "page"); else $("#subSet").removeAttribute("aria-current");
   }
-  var SET_KEYS = ["Team", "Mail", "Terms", "Sign"];
+  var SET_KEYS = ["Team", "Mail", "Terms", "Sign", "Pin"];
   /* The admin portal opens only at the address /admin. At the enquiry form's address it is never shown, whatever is typed after the #. */
   var ON_ADMIN = /\/admin\/?$/.test(location.pathname);
   /* The address /reschedule is the MFD's own link from the confirmation email, to change the day or time of the call. */
   var ON_RESCHED = /\/reschedule\/?$/.test(location.pathname), rs = null;
   $(".tabs").hidden = !ON_ADMIN;   /* the enquiry form shows no buttons in the header; the admin portal shows only its own */
   function route() {
-    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail", "#signature": "Sign", "#add-lead": "Add" };
+    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail", "#signature": "Sign", "#pin": "Pin", "#add-lead": "Add" };
     var hsh = location.hash, sub = ON_ADMIN ? map[hsh] || "Home" : null, leadId = ON_ADMIN && hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
     if (leadId) sub = "Lead";
     if (ON_ADMIN && hsh === "#settings") sub = me && me.role !== "Admin" ? "Sign" : "Team";   /* "Setting" opens on its first section */
@@ -1221,6 +1235,23 @@ table.mini{min-width:560px}
     $("#formMsg").parentNode.insertBefore(mailRow, $("#formMsg"));
     $("#enqForm").addEventListener("input", function () { $("#addNote").hidden = true; });
   }
+
+  /* ---------- Each team member changes their own PIN ---------- */
+  $("#pnSave").addEventListener("click", function () {
+    var old = $("#pnOld").value, pin = $("#pnNew").value, btn = $("#pnSave");
+    if (!validPin(old)) { setMsg("#pnMsg", "Enter your present PIN.", "bad"); $("#pnOld").focus(); return; }
+    if (!validPin(pin)) { setMsg("#pnMsg", "The new PIN must be 4 to 6 digits.", "bad"); $("#pnNew").focus(); return; }
+    if (pin !== $("#pnNew2").value) { setMsg("#pnMsg", "The two new PINs do not match.", "bad"); $("#pnNew2").focus(); return; }
+    if (pin === old) { setMsg("#pnMsg", "The new PIN is the same as the present one. Choose a different PIN.", "bad"); $("#pnNew").focus(); return; }
+    btn.disabled = true; setMsg("#pnMsg", "Saving…", "");
+    window.site.changePin(old, pin).then(function () {
+      btn.disabled = false; $("#pnOld").value = ""; $("#pnNew").value = ""; $("#pnNew2").value = "";
+      setMsg("#pnMsg", "Your PIN is changed. Use the new PIN the next time you sign in.", "ok");
+    }, function (e) {
+      btn.disabled = false; $("#pnOld").value = "";
+      setMsg("#pnMsg", e && e.message ? e.message : "The PIN could not be changed. Try again.", "bad"); $("#pnOld").focus();
+    });
+  });
 
   /* ---------- Each team member's own email signature ---------- */
   var signDirty = false, signFor = "";

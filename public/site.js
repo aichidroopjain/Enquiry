@@ -143,6 +143,8 @@
     staffReschedule: function (ref, date, hour, email, note) {
       return api("POST", "/api/leads/reschedule", { ref: ref, contactDate: date, contactHour: hour, email: !!email, note: note || "" }).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); });
     },
+    // a team member changes their own PIN; this browser stays signed in with the new sign-in the server hands back
+    changePin: function (current, pin) { return api("POST", "/api/me/pin", { current: current, pin: pin }).then(function (d) { token = d.token; myId = d.id; keep(); return d; }); },
     // a team member's own email signature: save it, or see it on a sample email
     saveSignature: function (sign) { return api("PUT", "/api/me/signature", { sign: sign }).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); }); },
     signaturePreview: function (sign) { return api("POST", "/api/me/signature/preview", { sign: sign }); },
