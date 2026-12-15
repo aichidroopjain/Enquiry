@@ -115,8 +115,8 @@ try {
   check('switched off: enquiry saved, no email', e6.ok && e6.emailed === false && inbox.length === n2);
   await call('PUT', '/api/docs/settings/mail', { enabled: true }, A);
   const sent = [];
-  for (let i = 0; i < 6; i++) sent.push((await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Flood Tester', phone: '9811122233', email: 'Flood@tester.example', svc: [], message: 'x', consent: { given: true } })).emailed);
-  check('at most five emails a day to one address', sent.join() === 'true,true,true,true,true,false', sent.join());
+  for (let i = 0; i < 9; i++) sent.push((await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Flood Tester', phone: '9811122233', email: 'Flood@tester.example', svc: [], message: 'x', consent: { given: true } })).emailed);
+  check('at most eight emails a day to one address', sent.join() === 'true,true,true,true,true,true,true,true,false', sent.join());
   data = await call('GET', '/api/sync', undefined, A);
   check('a held-back email is noted on the lead', data.enquiries.filter(r => r.data.name === 'Flood Tester' && r.data.mail && r.data.mail.status === 'failed' && /already sent/.test(r.data.mail.error)).length === 1);
 
@@ -127,7 +127,7 @@ try {
   check('employee signs in', emp.ok);
   const E = emp.token;
   const empData = await call('GET', '/api/sync', undefined, E);
-  check('employee sees all leads, but not the email settings', empData.enquiries.length === 11 && empData.mail === undefined);
+  check('employee sees all leads, but not the email settings', empData.enquiries.length === 14 && empData.mail === undefined);
   check('employee cannot change email settings or send tests', (await call('PUT', '/api/docs/settings/mail', { enabled: false }, E)).status === 403 && (await call('POST', '/api/mail/test', { to: 'a@b.example' }, E)).status === 403);
   check('employee updates a lead', (await call('PATCH', '/api/docs/enquiries/' + e1.ref, { status: 'Contacted', ownerId: 'semp1', assignedTo: 'Bhavit' }, E)).ok);
   check('employee adds a task', (await call('PUT', '/api/docs/tasks/t1', { id: 't1', title: 'Call back', status: 'Open' }, E)).ok);
@@ -159,6 +159,38 @@ try {
   check('change to no preference', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: '', contactHour: null })).contactDate === '');
   check('third change back to a slot', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour })).changesLeft === 0);
   check('a fourth change is refused', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour2 })).code === 'NO_CHANGES_LEFT');
+
+  // ---- the team reschedules from the lead page, and sets follow-up dates
+  const e7 = await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Staff Moves', phone: '9811122233', email: 'staffmoves@tester.example', svc: ['inc'], message: '', consent: { given: true }, contactDate: date, contactHour: cfg.settings.hours[3] });
+  check('rescheduling by the team needs sign-in', (await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: date, contactHour: hour2 })).status === 401);
+  let nM = inbox.length;
+  const sm = await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: date, contactHour: cfg.settings.hours[4], email: true, note: 'MFD asked on phone' }, E);
+  check('employee reschedules a call and the MFD is emailed', sm.ok && sm.emailed === true && /sent to the MFD/.test(sm.mailNote) && inbox.length === nM + 1 && inbox[nM].mail.subject.startsWith('Call time changed: ' + e7.ref) && inbox[nM].rcpt.includes('staffmoves@tester.example'), JSON.stringify(sm));
+  data = await call('GET', '/api/sync', undefined, A);
+  let sl = data.enquiries.find(r => r.id === e7.ref).data;
+  check('trail names the employee and the note; MFD keeps its own three changes', sl.contactHour === cfg.settings.hours[4] && sl.calSeq === 1 && sl.reschedules === undefined && sl.history.some(h => h.by === 'Bhavit' && /^Call time changed from .* to .*\. Note: MFD asked on phone$/.test(h.text)), JSON.stringify(sl.history));
+  check('team cannot take a closed day either', (await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: '2020-01-01', contactHour: hour }, E)).code === 'SLOT_CLOSED');
+  nM = inbox.length;
+  const quiet = await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: '', contactHour: null, email: false }, E);
+  check('reschedule without email when unticked', quiet.ok && quiet.emailed === false && inbox.length === nM, JSON.stringify(quiet));
+  const fday = openDay(cfg);
+  const fu = await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: fday, updatedAt: new Date().toISOString(), _email: 'followup' }, E);
+  check('follow-up date emails the MFD', fu.ok && fu.emailed === true && inbox.length === nM + 1 && inbox[nM].mail.subject.startsWith('Next follow-up on ') && inbox[nM].mail.html.includes('Next follow-up') && inbox[nM].mail.attachments.length === 1 && inbox[nM].mail.attachments[0].filename === 'Follow-up from The Excelist.ics' && inbox[nM].mail.attachments[0].content.toString().includes('DTSTART;VALUE=DATE:' + fday.replace(/-/g, '')), JSON.stringify(fu) + (inbox[nM] ? inbox[nM].mail.subject : ''));
+  data = await call('GET', '/api/sync', undefined, A);
+  sl = data.enquiries.find(r => r.id === e7.ref).data;
+  check('the wish is not stored on the lead; trail notes the email', sl._email === undefined && sl.followUp === fday && sl.history.some(h => /Email about the follow-up date sent to staffmoves@tester.example, with the calendar entry/.test(h.text)), JSON.stringify(sl.history.slice(-2)));
+  check('same follow-up date again: no second email', (await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: fday, _email: 'followup' }, E)).emailed === undefined && inbox.length === nM + 1);
+  check('follow-up date without the wish: no email', (await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: day(9) }, E)).emailed === undefined && inbox.length === nM + 1);
+  const fics = await fetch(base + '/api/public/calendar?d=' + fday + '&f=1&ref=' + e7.ref);
+  check('calendar link for a follow-up is a whole-day entry', fics.status === 200 && /DTSTART;VALUE=DATE:/.test(await fics.text()));
+  await call('PUT', '/api/docs/settings/mail', { enabled: true, followUp: false }, A);
+  const off = await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: day(12), _email: 'followup' }, E);
+  check('follow-up emails can be switched off', off.ok && off.emailed === false && /switched off/.test(off.mailNote) && inbox.length === nM + 1, JSON.stringify(off));
+  await call('PUT', '/api/docs/settings/mail', { enabled: true, followUp: true }, A);
+  const noMail = await call('POST', '/api/leads/reschedule', { ref: (await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'No Email Lead', phone: '9811122233', email: '', svc: [], message: 'x', consent: { given: true } })).ref, contactDate: date, contactHour: cfg.settings.hours[5], email: true }, E);
+  check('lead without email: saved, with a clear note', noMail.ok && noMail.emailed === false && /no email address/.test(noMail.mailNote), JSON.stringify(noMail));
+  const fprev = await call('POST', '/api/mail/preview', { followUp: true }, A);
+  check('preview of the follow-up email', fprev.ok && fprev.subject.startsWith('Next follow-up on ') && fprev.html.includes('Thank you for your time'));
 
   // ---- slots follow the lead
   await call('PATCH', '/api/docs/enquiries/' + e1.ref, { status: 'Closed' }, A);

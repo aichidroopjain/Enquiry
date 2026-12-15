@@ -11,12 +11,13 @@
 //   POST /api/auth/setup       creates the first admin login, or resets an admin PIN (needs SETUP_KEY)
 //   POST /api/auth/login       name + PIN
 //   GET  /api/sync             all leads, tasks, team and settings
-//   POST /api/mail/preview | /api/mail/test   the confirmation email with a sample enquiry (admin)
+//   POST /api/leads/reschedule a team member changes the day or time of a lead's call
+//   POST /api/mail/preview | /api/mail/test   the emails with a sample enquiry (admin)
 //   PUT | PATCH | DELETE /api/docs/<enquiries|tasks|staff|settings>/<id>
 //
 // Nothing about a lead ever goes to a browser that is not signed in.
 import { scryptSync, randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
-import { normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, sampleLead, niceDate, niceHour } from './mail.js';
+import { normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, validDay, sampleLead, niceDate, niceHour } from './mail.js';
 
 const AMFI_URL = 'https://www.amfiindia.com/api/distributor-agent?strOpt=ALL&search=';
 const AMFI_PAGE = '&page=1&pageSize=10';
@@ -71,6 +72,7 @@ export default {
       if (m === 'GET' && path === '/api/public/calendar') return await publicCalendar(env, url);
       if (m === 'GET' && path === '/api/public/booking') return json(await publicBooking(env, request, url));
       if (m === 'POST' && path === '/api/public/reschedule') return json(await publicReschedule(env, request, await body(request)));
+      if (m === 'POST' && path === '/api/leads/reschedule') return json(await staffReschedule(env, request, await staffOf(env, request), await body(request)));
       if (m === 'POST' && (path === '/api/mail/preview' || path === '/api/mail/test')) return json(await mailSample(env, request, await staffOf(env, request), await body(request), path.endsWith('/test')));
       if (m === 'POST' && path === '/api/auth/setup') return json(await authSetup(env, request, await body(request)));
       if (m === 'POST' && path === '/api/auth/login') return json(await authLogin(env, request, await body(request)));
@@ -78,7 +80,7 @@ export default {
       const doc = path.match(/^\/api\/docs\/([a-z]+)\/([A-Za-z0-9_-]{1,64})$/);
       if (doc && COLS.includes(doc[1]) && ['PUT', 'PATCH', 'DELETE'].includes(m)) {
         const me = await staffOf(env, request);
-        return json(await writeDoc(env, me, m, doc[1], doc[2], m === 'DELETE' ? null : await body(request)));
+        return json(await writeDoc(env, request, me, m, doc[1], doc[2], m === 'DELETE' ? null : await body(request)));
       }
       throw new Fail('NOT_FOUND', 'Unknown request.', 404);
     } catch (err) {
@@ -356,12 +358,12 @@ async function publicEnquiry(env, request, b) {
     }
   }
   configCache.at = 0;
-  return { ok: true, ref: doc.ref, emailed: await confirmByEmail(env, request, doc) };
+  return { ok: true, ref: doc.ref, emailed: (await emailLead(env, request, doc, {})).sent };
 }
 
 /* ------------------------------------------------------------------ confirmation email */
 
-const MAILS_PER_DAY = 5;       // the confirmation, and the emails that follow changes of the call time
+const MAILS_PER_DAY = 8;       // the confirmation, and the emails that follow changes of the call time or a new follow-up date
 const MAX_CHANGES = 3;         // how often an MFD may change the call time through the link
 // The MFD's own link in the email. Its last part can only be made by this server, so nobody can open another enquiry by guessing.
 const manageKey = (env, ref) => hmac(env, 'manage.' + ref).slice(0, 32);
@@ -369,29 +371,38 @@ const manageUrl = (env, request, ref) => `${siteOf(env, request)}/reschedule?ref
 const siteOf = (env, request) => str(env.SITE_URL, 200).replace(/\/+$/, '') || new URL(request.url).origin;
 const readMail = async env => normMail(await getDoc(env, 'settings', 'mail'));
 
-// Emails the confirmation for a saved enquiry and notes the result on the lead. The enquiry is already saved:
-// whatever happens here, the MFD's submission stands. Answers true only when the email went out.
-async function confirmByEmail(env, request, doc, changed = false) {
+// Emails the MFD about a lead and notes the result in the lead's trail. "kind" says which email:
+//   {}                  the confirmation after a new enquiry
+//   { changed: true }   the call time was changed (by the MFD or by the team)
+//   { followUp: date }  the team set a next follow-up date
+// The lead is already saved: whatever happens here, that stands. Answers { sent, note } - the note is for the team member's screen.
+async function emailLead(env, request, doc, kind) {
+  const what = kind.followUp ? 'Email about the follow-up date' : kind.changed ? 'Email about the changed call time' : 'Confirmation email';
+  const none = why => ({ sent: false, note: `No email was sent: ${why}.` });
   try {
-    if (!doc.email || !mailReady(env)) return false;
+    if (!doc.email) return none('this lead has no email address');
+    if (doc.consent && doc.consent.withdrawnAt) return none('consent to contact was withdrawn');
+    if (!mailReady(env)) return none('the mail service is not connected');
     const mail = await readMail(env);
-    if (!mail.enabled) return false;
+    if (!mail.enabled) return none('emails are switched off in the Email tab');
+    if (kind.followUp && !mail.followUp) return none('follow-up emails are switched off in the Email tab');
     let result;
     // one address gets only a few emails a day, so the form cannot be used to flood someone's inbox
     try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), MAILS_PER_DAY, 86400); }
     catch (err) { result = { ok: false, error: `${MAILS_PER_DAY} emails were already sent to this address today` }; }
-    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request), manageUrl: manageUrl(env, request, doc.ref), changed }) });
-    const now = nowIso(), invite = validSlot(doc.contactDate, doc.contactHour);
+    const open = !['Closed', 'Converted'].includes(doc.status || 'New');
+    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request), manageUrl: open ? manageUrl(env, request, doc.ref) : '', ...kind }) });
+    const now = nowIso(), invite = kind.followUp ? ', with the calendar entry' : validSlot(doc.contactDate, doc.contactHour) ? ', with the calendar invite' : '';
     const latest = (await getDoc(env, 'enquiries', doc.ref)) || doc;
     latest.mail = { status: result.ok ? 'sent' : 'failed', at: now, to: doc.email, error: result.ok ? '' : result.error };
     latest.history = [...(Array.isArray(latest.history) ? latest.history : []), { at: now, by: 'System',
-      text: result.ok ? `${changed ? 'Email about the changed call time' : 'Confirmation email'} sent to ${doc.email}${invite ? ', with the calendar invite' : ''}` : `${changed ? 'Email about the changed call time' : 'Confirmation email'} could not be sent: ${result.error}` }];
+      text: result.ok ? `${what} sent to ${doc.email}${invite}` : `${what} could not be sent: ${result.error}` }];
     await env.DB.batch([putRow('enquiries', doc.ref, latest), bump()]);
-    if (!result.ok) console.error('Confirmation email failed:', result.error);
-    return result.ok;
+    if (!result.ok) console.error(what + ' failed:', result.error);
+    return result.ok ? { sent: true, note: `${what} sent to the MFD.` } : { sent: false, note: `The email could not be sent: ${result.error}.` };
   } catch (err) {
-    console.error('Confirmation email step failed:', err && err.message);
-    return false;
+    console.error(what + ' step failed:', err && err.message);
+    return { sent: false, note: 'The email could not be sent.' };
   }
 }
 
@@ -399,10 +410,11 @@ async function confirmByEmail(env, request, doc, changed = false) {
 async function publicCalendar(env, url) {
   const ymd = String(url.searchParams.get('d') || ''), hour = Number(url.searchParams.get('h'));
   const ref = /^TELS-[A-Z0-9]{5}$/.test(url.searchParams.get('ref') || '') ? url.searchParams.get('ref') : '';
-  if (!validSlot(ymd, hour)) throw new Fail('BAD_SLOT', 'This calendar link is not complete.', 400);
+  const allDay = url.searchParams.get('f') === '1';
+  if (allDay ? !validDay(ymd) : !validSlot(ymd, hour)) throw new Fail('BAD_SLOT', 'This calendar link is not complete.', 400);
   const change = Math.min(99, Math.max(0, Number(url.searchParams.get('n')) || 0));
-  return new Response(calendarFile({ ymd, hour, ref, host: url.host, mail: await readMail(env), change }), {
-    headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="Call with The Excelist.ics"', 'cache-control': 'no-store' },
+  return new Response(calendarFile({ ymd, hour, allDay, ref, host: url.host, mail: await readMail(env), change }), {
+    headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${allDay ? 'Follow-up from' : 'Call with'} The Excelist.ics"`, 'cache-control': 'no-store' },
   });
 }
 
@@ -438,12 +450,33 @@ async function publicReschedule(env, request, b) {
     await slotMustBeOpen(env, await readSettings(env), date, hour, lead.ref);
   } else if (!view.contactDate) throw new Fail('SAME_SLOT', 'No call time is set yet. Choose a day and time.', 409);
   const now = nowIso();
-  const next = { ...lead, contactDate: date, contactHour: hour, updatedAt: now, reschedules: (Number(lead.reschedules) || 0) + 1,
+  const next = { ...lead, contactDate: date, contactHour: hour, updatedAt: now, reschedules: (Number(lead.reschedules) || 0) + 1, calSeq: (Number(lead.calSeq ?? lead.reschedules) || 0) + 1,
     history: [...(Array.isArray(lead.history) ? lead.history : []), { at: now, by: 'MFD', text: `Call time changed by the MFD from ${slotWords(view.contactDate, view.contactHour)} to ${slotWords(date, hour)}` }] };
   await env.DB.batch([putRow('enquiries', lead.ref, next), slotRow(lead.ref, next), bump()]);
   configCache.at = 0;
-  const emailed = await confirmByEmail(env, request, next, true);
+  const emailed = (await emailLead(env, request, next, { changed: true })).sent;
   return { ok: true, emailed, ...bookingView(next) };
+}
+
+// A team member changes the call time from the lead page, for example after the MFD asked for it on a call.
+// The same slot rules apply as on the form; the change does not use up the MFD's own three changes.
+async function staffReschedule(env, request, me, b) {
+  const lead = /^[A-Za-z0-9_-]{1,64}$/.test(String(b.ref)) ? await getDoc(env, 'enquiries', b.ref) : null;
+  if (!lead) throw new Fail('GONE', 'This lead no longer exists. It may have been removed by an admin.', 404);
+  const was = { date: lead.contactDate || '', hour: typeof lead.contactHour === 'number' ? lead.contactHour : null };
+  let date = '', hour = null;
+  if (b.contactDate) {
+    date = String(b.contactDate); hour = Number(b.contactHour);
+    if (date === was.date && hour === was.hour) throw new Fail('SAME_SLOT', 'This is already the call time. Choose a different day or time.', 409);
+    await slotMustBeOpen(env, await readSettings(env), date, hour, lead.ref);
+  } else if (!was.date) throw new Fail('SAME_SLOT', 'No call time is set on this lead. Choose a day and time.', 409);
+  const now = nowIso(), note = str(b.note, 300);
+  const next = { ...lead, ref: lead.ref || b.ref, contactDate: date, contactHour: hour, updatedAt: now, calSeq: (Number(lead.calSeq ?? lead.reschedules) || 0) + 1,
+    history: [...(Array.isArray(lead.history) ? lead.history : []), { at: now, by: me.name, text: `Call time changed from ${slotWords(was.date, was.hour)} to ${slotWords(date, hour)}${note ? '. Note: ' + note : ''}` }] };
+  await env.DB.batch([putRow('enquiries', next.ref, next), slotRow(next.ref, next), bump()]);
+  configCache.at = 0;
+  const mail = b.email === false ? { sent: false, note: 'No email was sent, as chosen.' } : await emailLead(env, request, next, { changed: true });
+  return { ok: true, emailed: mail.sent, mailNote: mail.note };
 }
 
 // Admin: see the email with a sample enquiry, or send that sample to an address, using the signature as typed (saved or not).
@@ -452,8 +485,9 @@ async function mailSample(env, request, me, b, send) {
   const mail = normMail(b.mail && typeof b.mail === 'object' ? b.mail : await getDoc(env, 'settings', 'mail'));
   const lead = sampleLead();
   if (b.noSlot) { lead.contactDate = ''; lead.contactHour = null; }
-  if (b.changed) lead.reschedules = 1;
-  const email = confirmationEmail({ lead, mail, site: siteOf(env, request), manageUrl: `${siteOf(env, request)}/reschedule?ref=${lead.ref}&t=sample`, changed: !!b.changed });
+  if (b.changed) lead.calSeq = 1;
+  const followUp = b.followUp ? istDay(5) : '';
+  const email = confirmationEmail({ lead, mail, site: siteOf(env, request), manageUrl: `${siteOf(env, request)}/reschedule?ref=${lead.ref}&t=sample`, changed: !!b.changed, followUp });
   if (!send) return { ok: true, subject: email.subject, html: email.html };
   const to = str(b.to, 120);
   if (!validEmail(to)) throw new Fail('EMAIL', 'Enter a valid email address to send the test to.');
@@ -565,7 +599,7 @@ async function activeAdminsWithout(env, id) {
   return rows.filter(r => r.id !== id).map(r => JSON.parse(r.data)).filter(p => p.role === 'Admin' && p.active !== false).length;
 }
 
-async function writeDoc(env, me, method, col, id, data) {
+async function writeDoc(env, request, me, method, col, id, data) {
   if (col === 'settings') {
     adminOnly(me);
     if (!['contact', 'mail'].includes(id) || method === 'DELETE') throw new Fail('NOT_FOUND', 'Unknown request.', 404);
@@ -583,9 +617,13 @@ async function writeDoc(env, me, method, col, id, data) {
     return { ok: true };
   }
   let next;
+  // "_email" is a wish that travels with an update of a lead, not a part of the lead: "followup" asks to email the MFD the new follow-up date
+  const wish = col === 'enquiries' && data ? data._email : undefined;
+  if (data) delete data._email;
   if (method === 'PATCH') {
     if (!old) throw new Fail('GONE', 'This record no longer exists. It may have been removed by an admin.', 404);
     next = { ...old, ...data };
+    if (wish === 'followup' && validDay(next.followUp) && next.followUp !== old.followUp) next.followSeq = (Number(old.followSeq) || 0) + (old.followUp ? 1 : 0);
   } else {
     if (col === 'enquiries') adminOnly(me);     // leads come from the public form; only an admin loads them in bulk
     next = data;
@@ -594,6 +632,10 @@ async function writeDoc(env, me, method, col, id, data) {
   const list = [putRow(col, id, next), bump()];
   if (col === 'enquiries') { list.push(slotRow(id, next)); configCache.at = 0; }
   await env.DB.batch(list);
+  if (wish === 'followup' && method === 'PATCH' && validDay(next.followUp) && next.followUp !== old.followUp) {
+    const mail = await emailLead(env, request, next, { followUp: next.followUp });
+    return { ok: true, emailed: mail.sent, mailNote: mail.note };
+  }
   return { ok: true };
 }
 

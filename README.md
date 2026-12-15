@@ -52,6 +52,10 @@ After each enquiry the MFD gets a short branded confirmation email: reference nu
 
 The "Change day or time" link is the MFD's own: it opens `/reschedule`, shows the present call time and the open slots, and saves a new time (or "no preference"). The team sees the change in the lead's trail, the old slot is freed, and the MFD gets a second email with an invite that replaces the earlier one. A call time can be changed three times through the link; a closed or converted lead cannot be changed.
 
+The team can do the same from the lead page, tab "Reschedule call" (admins and employees): pick the new date and slot, add a note, and the MFD is emailed the new time. A change by the team does not use up the MFD's own three changes.
+
+When a team member sets a next follow-up date (in a call record, or under "Status and follow-up"), the MFD gets a short email with that date and a whole-day calendar entry. Each save has a tick box to leave the email out, and the Email tab has a switch for all follow-up emails.
+
 The icons in the email (`public/mail/`) are our own drawings, not the logos of Google, Apple or the social networks.
 
 To switch sending on, add the details of the mailbox that sends the emails to the Vercel Environment Variables and redeploy:
@@ -68,7 +72,8 @@ Everything else is in the admin portal, Email tab (admin only): switch the email
 
 - No email is sent when the MFD gave no email address, when the switch is off, or while the mail service is not connected. The enquiry is saved in every case.
 - Whether the email went out is written in the lead's trail.
-- One address gets at most five emails a day.
+- One address gets at most eight emails a day.
+- No email goes to a lead whose consent to contact was withdrawn.
 - The email shows the contact number masked, the same as the form.
 
 ## Running it on a computer

@@ -559,7 +559,8 @@ table.mini{min-width:560px}
     <section class="panel" aria-labelledby="mailH" style="margin-top:16px">
       <h2 id="mailH">Confirmation email</h2>
       <p class="msg" id="mlState" role="status"></p>
-      <label class="check" for="mlOn"><input type="checkbox" id="mlOn"><span>Send a confirmation email to the MFD after each enquiry, with a calendar invite when a call slot is chosen</span></label>
+      <label class="check" for="mlOn"><input type="checkbox" id="mlOn"><span>Send emails to the MFD: the confirmation after each enquiry, and the new time whenever the call is rescheduled (with a calendar invite)</span></label>
+      <label class="check" for="mlFollow" style="margin-top:10px"><input type="checkbox" id="mlFollow"><span>Also email the MFD when the team sets a next follow-up date (the team member can untick it each time)</span></label>
       <h3 style="margin-top:18px">Signature</h3>
       <div class="grid2">
         <div class="f"><label for="mlName">Name</label><input class="in" id="mlName" maxlength="80" autocomplete="off"></div>
@@ -584,7 +585,7 @@ table.mini{min-width:560px}
       <h2 id="mlPrevH">Preview and test</h2>
       <p class="msg">Shown with a sample enquiry and the signature as typed above, saved or not.</p>
       <div class="grid2">
-        <div class="f"><label for="mlKind">Sample enquiry</label><select class="in" id="mlKind"><option value="slot">With a call slot chosen</option><option value="none">No preference to contact</option><option value="changed">After the MFD changed the call time</option></select></div>
+        <div class="f"><label for="mlKind">Sample enquiry</label><select class="in" id="mlKind"><option value="slot">With a call slot chosen</option><option value="none">No preference to contact</option><option value="changed">After the call time was changed</option><option value="followup">Next follow-up date set by the team</option></select></div>
         <div class="f"><label for="mlTo">Send a test email to</label><input class="in" id="mlTo" type="email" maxlength="120" autocomplete="off"></div>
       </div>
       <div class="row"><button type="button" class="btn" id="mlPrev">Show preview</button><button type="button" class="btn" id="mlTest">Send test email</button><p class="msg" id="mlTestMsg" role="status"></p></div>
@@ -1204,7 +1205,7 @@ table.mini{min-width:560px}
   /* ---------- Admin: confirmation email ---------- */
   var mailDirty = false, MAIL_FIELDS = { mlName: "signName", mlRole: "signRole", mlPhone: "phone", mlReply: "replyTo", mlWeb: "website", mlAddr: "address", mlCopy: "teamCopy", mlLi: "linkedin", mlYt: "youtube", mlIg: "instagram", mlFb: "facebook" };
   function mailValues() {
-    var o = { enabled: $("#mlOn").checked };
+    var o = { enabled: $("#mlOn").checked, followUp: $("#mlFollow").checked };
     Object.keys(MAIL_FIELDS).forEach(function (id) { o[MAIL_FIELDS[id]] = $("#" + id).value.trim(); });
     return o;
   }
@@ -1214,7 +1215,7 @@ table.mini{min-width:560px}
     setMsg("#mlState", m.ready ? "Mail service connected. Emails go out from " + m.from + "."
       : "Mail service not connected yet, so no email is sent. Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in the hosting settings and redeploy. The preview below works already.", m.ready ? "ok" : "bad");
     if (mailDirty) return;
-    $("#mlOn").checked = m.settings.enabled !== false;
+    $("#mlOn").checked = m.settings.enabled !== false; $("#mlFollow").checked = m.settings.followUp !== false;
     Object.keys(MAIL_FIELDS).forEach(function (id) { $("#" + id).value = m.settings[MAIL_FIELDS[id]] || ""; });
     if (!$("#mlTo").value && me) $("#mlTo").value = m.settings.replyTo || "";
   }
@@ -1451,7 +1452,12 @@ table.mini{min-width:560px}
     h += "</div>";
 
     /* row 2: one place to update the lead */
-    var acts = [["call", "Add call record"], ["note", "Add note"], ["status", "Status and follow-up"], ["task", "Add task"], ["transfer", "Transfer lead"]];
+    var acts = [["call", "Add call record"], ["note", "Add note"], ["status", "Status and follow-up"], ["resched", "Reschedule call"], ["task", "Add task"], ["transfer", "Transfer lead"]];
+    var canMail = !!r.email && !cs.withdrawnAt;
+    var mailTick = function (boxId, label) {
+      return canMail ? '<label class="check" for="' + boxId + '" style="margin-top:10px"><input type="checkbox" id="' + boxId + '" checked><span>' + esc(label) + "</span></label>"
+        : '<p class="msg" style="margin-top:10px">' + (r.email ? "Consent is withdrawn, so no email goes to the MFD." : "This lead has no email address, so no email goes to the MFD.") + "</p>";
+    };
     var pane = function (key, inner) { return '<div class="actpane" data-pane="' + key + '"' + (actTab === key ? "" : " hidden") + ">" + inner + "</div>"; };
     h += '<section class="lcard"><h3>Update this lead</h3><div class="trailbar" id="dActs">' + acts.map(function (x) {
       return '<button type="button" class="chipbtn" data-act="' + x[0] + '" aria-pressed="' + (actTab === x[0]) + '">' + esc(x[1]) + "</button>";
@@ -1463,6 +1469,7 @@ table.mini{min-width:560px}
       '<div class="f"><label for="dCallNext">Next follow-up date</label><input class="in" id="dCallNext" type="date"></div>' +
       '<div class="f"><label for="dCallBy">Recorded by</label><input class="in" id="dCallBy" autocomplete="off" disabled value="' + esc(me ? me.name : "") + '"></div></div>' +
       '<div class="f"><label for="dCallNotes">What was discussed</label><textarea class="in" id="dCallNotes" maxlength="2000"></textarea></div>' +
+      mailTick("dCallMail", "Email the MFD the next follow-up date, when one is set") +
       '<div class="row"><button type="button" class="btn primary" id="dCallSave">Save call record</button><p class="msg" id="dCallMsg" role="status"></p></div>');
     h += pane("note",
       '<div class="f"><label for="dNotes">Note for the trail (saved with your name)</label><textarea class="in" id="dNotes" maxlength="3000"></textarea></div>' +
@@ -1470,7 +1477,16 @@ table.mini{min-width:560px}
     h += pane("status",
       '<div class="grid2"><div class="f"><label for="dStatus">Status</label><select class="in" id="dStatus">' + statusOpts + "</select></div>" +
       '<div class="f"><label for="dFollow">Next follow-up date</label><input class="in" id="dFollow" type="date" value="' + esc(r.followUp || "") + '"></div></div>' +
+      mailTick("dFollowMail", "Email the MFD the next follow-up date, when it changes") +
       '<div class="row"><button type="button" class="btn primary" id="dSave">Save status and follow-up</button><p class="msg" id="dMsg" role="status"></p></div>');
+    h += pane("resched",
+      '<p class="msg">Call time now: <b>' + esc(contactLabel(r) ? contactLabel(r) + " IST" : "No preferred time") + "</b></p>" +
+      '<div class="grid2"><div class="f"><label for="dRsDate">New date</label><input class="in" id="dRsDate" type="date" min="' + ymd(today0()) + '" max="' + ymd(addDays(today0(), settings.daysAhead)) + '"></div>' +
+      '<div class="f"><label for="dRsHour">New time slot (IST)</label><select class="in" id="dRsHour" disabled><option value="">Choose the date first</option></select></div>' +
+      '<div class="f"><label for="dRsNote">Reason or note</label><input class="in" id="dRsNote" maxlength="300" autocomplete="off"></div></div>' +
+      '<label class="check" for="dRsNone"><input type="checkbox" id="dRsNone"><span>No fixed time: call at a convenient time</span></label>' +
+      mailTick("dRsMail", "Email the MFD the new call time, with a calendar invite") +
+      '<div class="row"><button type="button" class="btn primary" id="dRsSave">Save new call time</button><p class="msg" id="dRsMsg" role="status"></p></div>');
     h += pane("task",
       '<div class="grid2"><div class="f"><label for="dTaskTitle">New task</label><input class="in" id="dTaskTitle" maxlength="160" autocomplete="off"></div>' +
       '<div class="f"><label for="dTaskDue">Due date</label><input class="in" id="dTaskDue" type="date"></div></div>' +
@@ -1511,6 +1527,38 @@ table.mini{min-width:560px}
     });
     if ($("#dPick")) $("#dPick").addEventListener("click", function (e) { transferLead(id, me.id, "Picked by " + me.name, "#dPickMsg", e.currentTarget); });
     $("#dSave").addEventListener("click", function () { saveResponse(id); });
+    /* reschedule: the slots of the chosen date, with how many calls each holds (this lead's own slot and sample leads do not count) */
+    var rsFill = function () {
+      var ds = $("#dRsDate").value, sel = $("#dRsHour"), none = $("#dRsNone").checked, d = fromYmd(ds);
+      $("#dRsDate").disabled = none; setMsg("#dRsMsg", "", "");
+      if (none || !d) { sel.disabled = true; sel.innerHTML = '<option value="">' + (none ? "No fixed time" : "Choose the date first") + "</option>"; return; }
+      if (settings.days.indexOf(d.getDay()) < 0 || settings.blocked.indexOf(ds) >= 0) {
+        sel.disabled = true; sel.innerHTML = '<option value="">No slots on this day</option>';
+        setMsg("#dRsMsg", "This day is not open for calls. Choose another date, or open it in the Slot calendar.", "bad"); return;
+      }
+      sel.disabled = false;
+      sel.innerHTML = '<option value="">Select</option>' + settings.hours.map(function (hr) {
+        var held = allRows().filter(function (x) { return activeBooking(x) && !x.sample && x.ref !== r.ref && x.contactDate === ds && x.contactHour === hr; }).length;
+        var closedHr = (settings.closed[ds] || []).indexOf(hr) >= 0, same = r.contactDate === ds && r.contactHour === hr, off = closedHr || same || held >= settings.perSlot;
+        return '<option value="' + hr + '"' + (off ? " disabled" : "") + ">" + esc(slotLabel(hr)) + " (" + (same ? "present time" : closedHr ? "closed" : held >= settings.perSlot ? "full" : held + " of " + settings.perSlot + " booked") + ")</option>";
+      }).join("");
+    };
+    $("#dRsDate").addEventListener("change", rsFill); $("#dRsNone").addEventListener("change", rsFill);
+    $("#dRsSave").addEventListener("click", function () {
+      var none = $("#dRsNone").checked, ds = $("#dRsDate").value, hr = $("#dRsHour").value, btn = $("#dRsSave");
+      if (none && !r.contactDate) { setMsg("#dRsMsg", "This lead has no fixed call time already.", "bad"); return; }
+      if (!none && !ds) { setMsg("#dRsMsg", "Choose the new date.", "bad"); $("#dRsDate").focus(); return; }
+      if (!none && hr === "") { setMsg("#dRsMsg", "Choose the new time slot.", "bad"); $("#dRsHour").focus(); return; }
+      var wantMail = $("#dRsMail") ? $("#dRsMail").checked : false;
+      btn.disabled = true; setMsg("#dRsMsg", "Saving…", "");
+      window.site.staffReschedule(id, none ? "" : ds, none ? null : Number(hr), wantMail, $("#dRsNote").value.trim()).then(function (res) {
+        refreshAll();
+        if (openId === id && findRow(id)) { openDetail(id); setMsg("#dRsMsg", "New call time saved and added to the trail." + (res && res.mailNote ? " " + res.mailNote : ""), "ok"); }
+      }, function (e) {
+        if (btn.isConnected) btn.disabled = false;
+        setMsg("#dRsMsg", e && e.message ? e.message : "The new call time could not be saved. Try again.", "bad");
+      });
+    });
     $("#dCallSave").addEventListener("click", function () { saveCall(id); });
     $("#dNoteAdd").addEventListener("click", function (e) {
       var text = $("#dNotes").value.trim(), row = findRow(id);
@@ -1565,19 +1613,20 @@ table.mini{min-width:560px}
     list.sort(function (x, y) { return String(y.at || "").localeCompare(String(x.at || "")); });
     return list;
   }
-  function writePatch(id, patch, msgSel, okText, btn) {
+  /* emailWish "followup": ask the server to email the MFD the new follow-up date. The server's note about the email is added to the message. */
+  function writePatch(id, patch, msgSel, okText, btn, emailWish) {
     var inStore = rows.some(function (x) { return x._id === id; });
-    var finish = function () {
+    var finish = function (res) {
       patchRow(id, patch); refreshAll();
       if (openId !== id) return;
       var again = findRow(id);
-      if (again && canSee(again)) { openDetail(id); setMsg(msgSel, okText, "ok"); } else closeDetail();
+      if (again && canSee(again)) { openDetail(id); setMsg(msgSel, okText + (res && res.mailNote ? " " + res.mailNote : ""), "ok"); } else closeDetail();
     };
     if (!inStore) { finish(); return; }
     if (dbState !== "live") { setMsg(msgSel, "The register is not connected, so this change was not saved.", "bad"); return; }
     if (btn) btn.disabled = true;
     setMsg(msgSel, "Saving…", "");
-    col().doc(id).update(patch).then(finish, function (e) {
+    col().doc(id).update(emailWish ? Object.assign({ _email: emailWish }, patch) : patch).then(finish, function (e) {
       if (btn && btn.isConnected) btn.disabled = false;
       setMsg(msgSel, e && e.code === "invalid_argument" ? "This account cannot change the register." : "Could not save. Try again.", "bad");
     });
@@ -1588,7 +1637,8 @@ table.mini{min-width:560px}
     if (stNew !== (r.status || "New")) hist.push({ at: now, by: by, text: "Status changed from " + (r.status || "New") + " to " + stNew });
     if (fuNew !== (r.followUp || "")) hist.push({ at: now, by: by, text: fuNew ? "Next follow-up set to " + dateLabel(fuNew) : "Next follow-up cleared" });
     if (!hist.length) { setMsg("#dMsg", "Nothing has changed.", ""); return; }
-    writePatch(id, { status: stNew, followUp: fuNew, updatedAt: now, history: (Array.isArray(r.history) ? r.history.slice() : []).concat(hist) }, "#dMsg", "Saved and added to the trail.", $("#dSave"));
+    var mailIt = fuNew && fuNew !== (r.followUp || "") && $("#dFollowMail") && $("#dFollowMail").checked;
+    writePatch(id, { status: stNew, followUp: fuNew, updatedAt: now, history: (Array.isArray(r.history) ? r.history.slice() : []).concat(hist) }, "#dMsg", "Saved and added to the trail.", $("#dSave"), mailIt ? "followup" : "");
   }
   function removeNote(id, noteId, btn) {
     if (btn.dataset.armed !== "1") {
@@ -1611,7 +1661,8 @@ table.mini{min-width:560px}
     var owner = ownerOf(r);
     if (!owner && me) { patch.ownerId = me.id; patch.assignedTo = me.name; owner = me; }
     if (entry.nextFollowUp) addTask({ title: "Follow-up call: " + r.name, due: entry.nextFollowUp, lead: r, assignee: owner || me, notes: entry.notes }).then(null, function () { /* the call record is still saved */ });
-    writePatch(id, patch, "#dCallMsg", "Call record saved." + (entry.nextFollowUp ? " A follow-up task was added." : ""), $("#dCallSave"));
+    var mailIt = entry.nextFollowUp && entry.nextFollowUp !== (r.followUp || "") && $("#dCallMail") && $("#dCallMail").checked;
+    writePatch(id, patch, "#dCallMsg", "Call record saved." + (entry.nextFollowUp ? " A follow-up task was added." : ""), $("#dCallSave"), mailIt ? "followup" : "");
   }
   function removeCall(id, callId, btn) {
     if (btn.dataset.armed !== "1") {

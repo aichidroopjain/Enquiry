@@ -90,9 +90,11 @@
   function write(method, name, id, data, apply) {
     var send = data;
     if (name === "staff" && data && data.pin !== undefined) { data = clone(data); delete data.pin; }   // a PIN is sent, never kept in the browser
+    if (data && data._email !== undefined) { data = clone(data); delete data._email; }                   // a wish for the server, not part of the record
     apply(data); fire(name);
-    return api(method, "/api/docs/" + name + "/" + encodeURIComponent(id), method === "DELETE" ? undefined : send).then(function () {
+    return api(method, "/api/docs/" + name + "/" + encodeURIComponent(id), method === "DELETE" ? undefined : send).then(function (d) {
       syncSoon();
+      return d;       // the server's answer, for example whether an email went to the MFD
     }, function (e) { sync(true).catch(function () {}); throw e; });
   }
   function docRef(name, id) {
@@ -135,10 +137,14 @@
     setup: function (name, pin, key) { return api("POST", "/api/auth/setup", { name: name, pin: pin, key: key }).then(opened); },
     login: function (name, pin) { return api("POST", "/api/auth/login", { name: name, pin: pin }).then(opened); },
     logout: dropSession,
+    // a team member changes the call time of a lead; the server checks the slot and emails the MFD
+    staffReschedule: function (ref, date, hour, email, note) {
+      return api("POST", "/api/leads/reschedule", { ref: ref, contactDate: date, contactHour: hour, email: !!email, note: note || "" }).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); });
+    },
     // confirmation email (admin): save the signature, see the email with a sample enquiry, send that sample to an address
     saveMail: function (data) { return api("PUT", "/api/docs/settings/mail", data).then(function () { if (state.mail) state.mail.settings = clone(data); syncSoon(); }); },
-    mailPreview: function (data, kind) { return api("POST", "/api/mail/preview", { mail: data, noSlot: kind === "none", changed: kind === "changed" }); },
-    mailTest: function (to, data, kind) { return api("POST", "/api/mail/test", { to: to, mail: data, noSlot: kind === "none", changed: kind === "changed" }); },
+    mailPreview: function (data, kind) { return api("POST", "/api/mail/preview", { mail: data, noSlot: kind === "none", changed: kind === "changed", followUp: kind === "followup" }); },
+    mailTest: function (to, data, kind) { return api("POST", "/api/mail/test", { to: to, mail: data, noSlot: kind === "none", changed: kind === "changed", followUp: kind === "followup" }); },
     saveFile: function (filename, data) {
       var url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
       var a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
