@@ -126,6 +126,9 @@
     onSession: function (fn) { listeners.session.push(fn); },
     onState: function (fn) { listeners.state.push(fn); },
     refreshPublic: loadPublic,
+    // the MFD's own link from the email: read the call time of that enquiry, and change it
+    booking: function (ref, key) { return api("GET", "/api/public/booking?ref=" + encodeURIComponent(ref) + "&t=" + encodeURIComponent(key)); },
+    reschedule: function (ref, key, date, hour) { return api("POST", "/api/public/reschedule", { ref: ref, t: key, contactDate: date, contactHour: hour }).then(function (d) { return loadPublic().then(function () { return d; }, function () { return d; }); }); },
     // answers { name, city, phoneMasked, emailMasked, token } or null when AMFI has no such ARN
     lookupArn: function (arn) { return api("POST", "/api/public/arn", { arn: arn }).then(function (d) { return d.found ? d : null; }); },
     submit: function (doc) { return api("POST", "/api/public/enquiry", doc).then(function (d) { loadPublic().catch(function () {}); if (token) syncSoon(); return d; }); },
@@ -134,8 +137,8 @@
     logout: dropSession,
     // confirmation email (admin): save the signature, see the email with a sample enquiry, send that sample to an address
     saveMail: function (data) { return api("PUT", "/api/docs/settings/mail", data).then(function () { if (state.mail) state.mail.settings = clone(data); syncSoon(); }); },
-    mailPreview: function (data, noSlot) { return api("POST", "/api/mail/preview", { mail: data, noSlot: !!noSlot }); },
-    mailTest: function (to, data, noSlot) { return api("POST", "/api/mail/test", { to: to, mail: data, noSlot: !!noSlot }); },
+    mailPreview: function (data, kind) { return api("POST", "/api/mail/preview", { mail: data, noSlot: kind === "none", changed: kind === "changed" }); },
+    mailTest: function (to, data, kind) { return api("POST", "/api/mail/test", { to: to, mail: data, noSlot: kind === "none", changed: kind === "changed" }); },
     saveFile: function (filename, data) {
       var url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
       var a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click();

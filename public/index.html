@@ -246,7 +246,7 @@ textarea.in{min-height:120px;resize:vertical}
         <div class="f"><label for="enqMsg">Write the full details of your requirement</label><textarea class="in" id="enqMsg" maxlength="3000" placeholder="Anything our team should know before calling you"></textarea></div>
       </div>
 
-      <div class="blk">
+      <div class="blk" id="slotBlk">
         <h2>Preferred day and time to contact</h2>
         <button type="button" class="btn wide" id="slotClear" aria-pressed="false">No preference to contact, call anytime</button>
         <button type="button" class="btn wide" id="slotPick" aria-pressed="false">Pick a date and time</button>
@@ -395,6 +395,24 @@ table.mini{min-width:560px}
 .panel textarea.in{min-height:200px;font-size:14px}
 .foot{margin-top:18px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 </style>
+<main id="viewResched" class="wrap form-wrap" hidden>
+  <div class="intro">
+    <h1>Change your call time</h1>
+  </div>
+  <p class="sent" id="rsNote" role="status" hidden></p>
+  <div id="rsBody" hidden>
+    <div class="blk">
+      <h2 id="rsWho"></h2>
+      <p id="rsNow" style="margin:6px 0 0"></p>
+    </div>
+    <div id="rsCalHost"></div>
+    <div class="blk">
+      <p class="msg" id="rsMsg" role="alert"></p>
+      <button type="button" class="btn primary wide big" id="rsSave">Save new call time</button>
+    </div>
+  </div>
+</main>
+
 <main id="viewAdmin" class="wrap" hidden>
   <div class="admin-head">
     <div><h1>Lead desk</h1></div>
@@ -566,7 +584,7 @@ table.mini{min-width:560px}
       <h2 id="mlPrevH">Preview and test</h2>
       <p class="msg">Shown with a sample enquiry and the signature as typed above, saved or not.</p>
       <div class="grid2">
-        <div class="f"><label for="mlKind">Sample enquiry</label><select class="in" id="mlKind"><option value="slot">With a call slot chosen</option><option value="none">No preference to contact</option></select></div>
+        <div class="f"><label for="mlKind">Sample enquiry</label><select class="in" id="mlKind"><option value="slot">With a call slot chosen</option><option value="none">No preference to contact</option><option value="changed">After the MFD changed the call time</option></select></div>
         <div class="f"><label for="mlTo">Send a test email to</label><input class="in" id="mlTo" type="email" maxlength="120" autocomplete="off"></div>
       </div>
       <div class="row"><button type="button" class="btn" id="mlPrev">Show preview</button><button type="button" class="btn" id="mlTest">Send test email</button><p class="msg" id="mlTestMsg" role="status"></p></div>
@@ -667,6 +685,8 @@ table.mini{min-width:560px}
   }
   /* The admin portal opens only at the address /admin. At the enquiry form's address it is never shown, whatever is typed after the #. */
   var ON_ADMIN = /\/admin\/?$/.test(location.pathname);
+  /* The address /reschedule is the MFD's own link from the confirmation email, to change the day or time of the call. */
+  var ON_RESCHED = /\/reschedule\/?$/.test(location.pathname), rs = null;
   $(".tabs").hidden = !ON_ADMIN;   /* the enquiry form shows no buttons in the header; the admin portal shows only its own */
   function route() {
     var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail" };
@@ -674,7 +694,8 @@ table.mini{min-width:560px}
     if (leadId) sub = "Lead";
     var admin = !!sub;
     if (admin && me && me.role !== "Admin" && (sub === "Team" || sub === "Terms" || sub === "Mail")) sub = "Home";
-    $("#viewEnquiry").hidden = admin;
+    $("#viewEnquiry").hidden = admin || ON_RESCHED;
+    $("#viewResched").hidden = !ON_RESCHED;
     $("#viewAdmin").hidden = !admin;
     if (sub === "Lead") {
       if (openId !== leadId) { var row = me ? findRow(leadId) : null; if (row && canSee(row)) openDetail(leadId); }
@@ -929,6 +950,7 @@ table.mini{min-width:560px}
   function slotState(ds, h) {
     if ((settings.closed[ds] || []).indexOf(h) >= 0) return "closed";
     var pub = (window.site.state.booked[ds] || {})[h] || 0;
+    if (rs && rs.contactDate === ds && rs.contactHour === h) pub = Math.max(0, pub - 1);   /* the MFD's own present slot does not count against itself */
     return (me ? bookedAt(ds, h).length : pub) >= settings.perSlot ? "full" : "open";
   }
   function dayOpen(d) {
@@ -1137,6 +1159,48 @@ table.mini{min-width:560px}
   }
   function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); renderMail(); }
 
+  /* ---------- Change of call time by the MFD (address /reschedule) ---------- */
+  function rsWhen(b) { return b.contactDate ? dateLabel(b.contactDate) + ", " + slotLabel(b.contactHour) + " IST" : ""; }
+  function rsRender() {
+    if (!rs) return;
+    $("#rsWho").textContent = rs.name + " · " + rs.ref;
+    $("#rsNow").textContent = rs.contactDate ? "Your call is now booked for " + rsWhen(rs) + "." : "No call time is chosen yet. Our team calls you at a convenient time.";
+    $("#rsBody").hidden = false;
+    var can = rs.canChange;
+    $("#slotBlk").hidden = !can; $("#rsSave").hidden = !can;
+    if (!can) setMsg("#rsMsg", rs.closed ? "This enquiry is closed, so the call time cannot be changed here. Please reply to our email or call us."
+      : "The call time was already changed the allowed number of times. Please reply to our email or call us to change it again.", "bad");
+  }
+  if (ON_RESCHED) {
+    document.title = "Change your call time | The Excelist";
+    var rsQuery = new URLSearchParams(location.search), rsRef = rsQuery.get("ref") || "", rsKey = rsQuery.get("t") || "";
+    $("#rsCalHost").appendChild($("#slotBlk"));
+    $("#slotBlk").querySelector("h2").textContent = "New day and time";
+    window.site.booking(rsRef, rsKey).then(function (b) { rs = b; rsRender(); renderCal(); }, function (e) {
+      setMsg("#rsNote", e && e.message ? e.message : "This link could not be opened. Check your internet and open it again.", "bad"); $("#rsNote").hidden = false;
+    });
+    $("#slotBlk").addEventListener("click", function () { setMsg("#rsMsg", "", ""); });
+    $("#rsSave").addEventListener("click", function () {
+      var date = "", hour = null, btn = $("#rsSave");
+      if (!cal.none) {
+        if (!cal.sel) { setMsg("#rsMsg", "Choose a new day and time, or tap No preference.", "bad"); $("#slotBlk").scrollIntoView({ block: "center" }); return; }
+        if (cal.hour === null) { setMsg("#rsMsg", "Choose a one-hour slot for " + dateLabel(cal.sel) + ".", "bad"); $("#slotBox").scrollIntoView({ block: "center" }); return; }
+        date = cal.sel; hour = cal.hour;
+      }
+      btn.disabled = true; setMsg("#rsMsg", "Saving…", "");
+      window.site.reschedule(rsRef, rsKey, date, hour).then(function (res) {
+        btn.disabled = false; rs = res; setMsg("#rsMsg", "", "");
+        setMsg("#rsNote", (res.contactDate ? "Done. Your call is now on " + rsWhen(res) + "." : "Done. Our team will call you at a convenient time.")
+          + (res.emailed ? " A confirmation email" + (res.contactDate ? " with the new calendar invite" : "") + " has been sent." : ""), "ok");
+        $("#rsNote").hidden = false; $("#rsBody").hidden = true; $("#viewResched").scrollIntoView({ block: "start" });
+      }, function (e) {
+        btn.disabled = false;
+        if (e && (e.code === "SLOT_FULL" || e.code === "SLOT_CLOSED")) { cal.hour = null; window.site.refreshPublic().then(renderCal, renderCal); }
+        setMsg("#rsMsg", e && e.message ? e.message : "The new time could not be saved. Check your internet and try again.", "bad");
+      });
+    });
+  }
+
   /* ---------- Admin: confirmation email ---------- */
   var mailDirty = false, MAIL_FIELDS = { mlName: "signName", mlRole: "signRole", mlPhone: "phone", mlReply: "replyTo", mlWeb: "website", mlAddr: "address", mlCopy: "teamCopy", mlLi: "linkedin", mlYt: "youtube", mlIg: "instagram", mlFb: "facebook" };
   function mailValues() {
@@ -1173,7 +1237,7 @@ table.mini{min-width:560px}
   $("#mlPrev").addEventListener("click", function () {
     var v = mailCheck("#mlTestMsg"), btn = $("#mlPrev"); if (!v) return;
     btn.disabled = true; setMsg("#mlTestMsg", "Preparing the preview…", "");
-    window.site.mailPreview(v, $("#mlKind").value === "none").then(function (res) {
+    window.site.mailPreview(v, $("#mlKind").value).then(function (res) {
       btn.disabled = false; setMsg("#mlTestMsg", "", "");
       $("#mlSubject").hidden = false; $("#mlSubject").textContent = "Subject: " + res.subject;
       var f = $("#mlFrame"); f.hidden = false; f.srcdoc = res.html;
@@ -1183,7 +1247,7 @@ table.mini{min-width:560px}
     var v = mailCheck("#mlTestMsg"), to = $("#mlTo").value.trim(), btn = $("#mlTest"); if (!v) return;
     if (!to) { setMsg("#mlTestMsg", "Enter the email address to send the test to.", "bad"); $("#mlTo").focus(); return; }
     btn.disabled = true; setMsg("#mlTestMsg", "Sending…", "");
-    window.site.mailTest(to, v, $("#mlKind").value === "none").then(function () { btn.disabled = false; setMsg("#mlTestMsg", "Test email sent to " + to + ". Check the inbox, and the spam folder the first time.", "ok"); },
+    window.site.mailTest(to, v, $("#mlKind").value).then(function () { btn.disabled = false; setMsg("#mlTestMsg", "Test email sent to " + to + ". Check the inbox, and the spam folder the first time.", "ok"); },
       function (e) { btn.disabled = false; setMsg("#mlTestMsg", e && e.message ? e.message : "Could not send the test email.", "bad"); });
   });
 

@@ -23,7 +23,7 @@ export const DEFAULT_MAIL = {
   facebook: 'https://www.facebook.com/profile.php?id=61588519837488',
 };
 // social media links of the signature, in the order they are shown
-export const SOCIAL = [['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['instagram', 'Instagram'], ['facebook', 'Facebook']];
+export const SOCIAL = [['linkedin', 'LinkedIn', 'work'], ['youtube', 'YouTube', 'video'], ['instagram', 'Instagram', 'photos'], ['facebook', 'Facebook', 'community']];   // key, name, icon file in public/mail/
 const linkOk = u => /^https:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(u) && u.length <= 200;
 const one = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const emailOk = e => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[A-Za-z]{2,}$/.test(e) && e.length <= 120;
@@ -71,13 +71,14 @@ const icsText = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').repla
 // long lines are folded, as the calendar format asks
 const fold = line => line.match(/.{1,73}/gu).join('\r\n ');
 // The calendar file (.ics): opens in Apple Calendar, Outlook, Google Calendar and most phones.
-export function calendarFile({ ymd, hour, ref = '', host = 'theexcelist.com', mail = DEFAULT_MAIL }) {
+export function calendarFile({ ymd, hour, ref = '', host = 'theexcelist.com', mail = DEFAULT_MAIL, change = 0 }) {
   const now = new Date();
   const made = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The Excelist//Enquiry form//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${ref || 'call'}-${ymd}-${hour}@${host}`,
+    `UID:${ref || `call-${ymd}-${hour}`}@${host}`,
+    `SEQUENCE:${Number(change) || 0}`,
     `DTSTAMP:${made}`,
     `DTSTART:${stamp(ymd, hour)}`,
     `DTEND:${stamp(ymd, hour + 1)}`,
@@ -98,116 +99,106 @@ function googleLink({ ymd, hour, ref, mail }) {
 
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const maskPhone = t => (t.length < 5 ? t.replace(/./g, '*') : t.slice(0, Math.floor((t.length - 3) / 2)) + '***' + t.slice(Math.floor((t.length - 3) / 2) + 3));
-const button = (href, label, solid) => `<a href="${esc(href)}" target="_blank" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:8px;font-family:${FONT};font-size:15px;font-weight:bold;text-decoration:none;${solid ? `background:${NAVY};color:#ffffff;border:2px solid ${NAVY}` : `background:#ffffff;color:${NAVY};border:2px solid ${NAVY}`}">${esc(label)}</a>`;
-const row = (label, value) => `<tr><td style="padding:9px 14px;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:13px;color:${MUTED};width:38%;vertical-align:top">${esc(label)}</td><td style="padding:9px 14px;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:14px;color:${INK};font-weight:bold;vertical-align:top">${value}</td></tr>`;
+// The icons are our own drawings (public/mail/), not the logos of Google, Apple or the social networks.
+const icon = (base, file, size) => `<img src="${esc(base)}/mail/${file}.png" width="${size}" height="${size}" alt="" style="display:inline-block;width:${size}px;height:${size}px;border:0;vertical-align:middle;margin:-2px 7px 0 0">`;
+const button = (href, label, solid, pic) => `<a href="${esc(href)}" target="_blank" style="display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:8px;font-family:${FONT};font-size:14px;font-weight:bold;text-decoration:none;${solid ? `background:${NAVY};color:#ffffff;border:2px solid ${NAVY}` : `background:#ffffff;color:${NAVY};border:2px solid ${NAVY}`}">${pic}${esc(label)}</a>`;
+const row = (label, value) => `<tr><td style="padding:8px 14px;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:13px;color:${MUTED};width:30%;vertical-align:top">${esc(label)}</td><td style="padding:8px 14px;border-bottom:1px solid ${LINE};font-family:${FONT};font-size:14px;color:${INK};vertical-align:top">${value}</td></tr>`;
 
-// Builds the email for one enquiry. "site" is the address of the form, for example https://enq.theexcelist.com
-export function confirmationEmail({ lead, mail: rawMail, site }) {
+// Builds the email for one enquiry.
+//   site       the address of the form, for example https://enq.theexcelist.com
+//   manageUrl  the MFD's own link to change the day or time of the call
+//   changed    true for the email that follows a change of the call time
+export function confirmationEmail({ lead, mail: rawMail, site, manageUrl = '', changed = false }) {
   const mail = normMail(rawMail), base = String(site || '').replace(/\/+$/, ''), host = base.replace(/^https?:\/\//, '') || 'theexcelist.com';
-  const slot = validSlot(lead.contactDate, lead.contactHour) ? { ymd: lead.contactDate, hour: lead.contactHour, ref: lead.ref, mail } : null;
-  const when = slot ? `${niceDate(slot.ymd)}, between ${niceHour(slot.hour)} and ${niceHour(slot.hour + 1)} (IST)` : '';
+  const change = Number(lead.reschedules) || 0;
+  const slot = validSlot(lead.contactDate, lead.contactHour) ? { ymd: lead.contactDate, hour: lead.contactHour, ref: lead.ref, mail, change } : null;
+  const time = slot ? `${niceHour(slot.hour)} to ${niceHour(slot.hour + 1)} IST` : '';
   const phoneShown = maskPhone(String(lead.phone || ''));
   const services = (lead.svc || []).map(s => SERVICE_NAMES[s]).filter(Boolean);
-  const message = String(lead.message || '').trim();
-  const icsLink = slot ? `${base}/api/public/calendar?d=${slot.ymd}&h=${slot.hour}&ref=${encodeURIComponent(lead.ref)}` : '';
-  const subject = `We have received your enquiry (${lead.ref}) | The Excelist`;
-  const callLine = slot
-    ? `Our team will call you on <strong>${esc(when)}</strong>, on your contact number ${esc(phoneShown)}.`
-    : `Our team will call you at a convenient time on your contact number ${esc(phoneShown)}.`;
+  const message = String(lead.message || '').trim(), shortMessage = message.length > 300 ? message.slice(0, 300) + '…' : message;
+  const icsLink = slot ? `${base}/api/public/calendar?d=${slot.ymd}&h=${slot.hour}&ref=${encodeURIComponent(lead.ref)}${change ? '&n=' + change : ''}` : '';
+  const subject = `${changed ? 'Call time changed' : 'Enquiry received'}: ${lead.ref} | The Excelist`;
+  const social = SOCIAL.filter(([k]) => mail[k]);
   const contactBits = [mail.phone && `<a href="tel:${esc(mail.phone.replace(/[^\d+]/g, ''))}" style="color:${NAVY};text-decoration:none">${esc(mail.phone)}</a>`,
     mail.replyTo && `<a href="mailto:${esc(mail.replyTo)}" style="color:${NAVY};text-decoration:none">${esc(mail.replyTo)}</a>`,
     mail.website && `<a href="https://${esc(mail.website)}" style="color:${NAVY};text-decoration:none">${esc(mail.website)}</a>`].filter(Boolean);
-  const social = SOCIAL.filter(([k]) => mail[k]);
-  const reach = [mail.replyTo && 'reply to this email', mail.phone && `call ${esc(mail.phone)}`].filter(Boolean).join(' or ') || 'reply to this email';
+  const lead1 = changed
+    ? (slot ? `Your call with our team has been moved to the time below. Reference: <strong>${esc(lead.ref)}</strong>.` : `Your call slot has been removed. Reference: <strong>${esc(lead.ref)}</strong>.`)
+    : `Your enquiry is with our team. Reference: <strong>${esc(lead.ref)}</strong>.`;
+  const details = [lead.arn && row('ARN', 'ARN-' + esc(lead.arn)), services.length && row('Services', services.map(esc).join(', ')),
+    shortMessage && row('Your message', `<span style="white-space:pre-line">${esc(shortMessage)}</span>`)].filter(Boolean);
 
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${WASH}">
-<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:${WASH}">Reference ${esc(lead.ref)}. ${slot ? 'Your call is on ' + esc(when) + '.' : 'Our team will call you at a convenient time.'}</div>
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:${WASH}">${slot ? 'Call on ' + esc(niceDate(slot.ymd)) + ', ' + esc(time) + '.' : 'Our team will call you at a convenient time.'} Reference ${esc(lead.ref)}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WASH}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${LINE};border-radius:12px;overflow:hidden">
 
-  <tr><td style="padding:22px 28px 18px;border-bottom:4px solid ${GOLD}"><img src="${esc(base)}/logo.png" width="230" alt="The Excelist | Educate - Elevate - Excel" style="display:block;width:230px;max-width:70%;height:auto;border:0;font-family:${FONT};font-size:20px;font-weight:bold;color:${NAVY}"></td></tr>
+  <tr><td style="padding:20px 28px 16px;border-bottom:4px solid ${GOLD}"><img src="${esc(base)}/logo.png" width="210" alt="The Excelist | Educate - Elevate - Excel" style="display:block;width:210px;max-width:70%;height:auto;border:0;font-family:${FONT};font-size:20px;font-weight:bold;color:${NAVY}"></td></tr>
 
-  <tr><td style="padding:28px 28px 6px">
-    <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${SKY}">Enquiry received</p>
-    <h1 style="margin:0 0 16px;font-family:${FONT};font-size:24px;line-height:1.25;color:${NAVY}">Thank you, ${esc(lead.name)}</h1>
-    <p style="margin:0 0 12px;font-family:${FONT};font-size:15px;line-height:1.6;color:${INK}">We have received your enquiry. Your reference number is <strong>${esc(lead.ref)}</strong>.</p>
-    <p style="margin:0 0 4px;font-family:${FONT};font-size:15px;line-height:1.6;color:${INK}">${callLine}</p>
+  <tr><td style="padding:24px 28px 0">
+    <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${SKY}">${changed ? 'Call time changed' : 'Enquiry received'}</p>
+    <h1 style="margin:0 0 10px;font-family:${FONT};font-size:23px;line-height:1.25;color:${NAVY}">${changed ? 'Your call time is updated' : 'Thank you, ' + esc(lead.name)}</h1>
+    <p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK}">${lead1}</p>
   </td></tr>
-${slot ? `
-  <tr><td style="padding:14px 28px 6px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WASH};border:1px solid ${LINE};border-left:5px solid ${NAVY};border-radius:10px"><tr><td style="padding:18px 20px">
-      <p style="margin:0 0 4px;font-family:${FONT};font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${MUTED}">Your call slot</p>
-      <p style="margin:0;font-family:${FONT};font-size:19px;font-weight:bold;line-height:1.35;color:${INK}">${esc(niceDate(slot.ymd))}</p>
-      <p style="margin:2px 0 14px;font-family:${FONT};font-size:16px;line-height:1.4;color:${INK}">${esc(niceHour(slot.hour))} to ${esc(niceHour(slot.hour + 1))} <span style="color:${MUTED}">(Indian time)</span></p>
-      <div>${button(googleLink(slot), 'Add to Google Calendar', true)}${button(icsLink, 'Apple or Outlook calendar', false)}</div>
-      <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">A calendar invite is also attached to this email. It reminds you 15 minutes before the call.</p>
+
+  <tr><td style="padding:16px 28px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WASH};border:1px solid ${LINE};border-left:5px solid ${NAVY};border-radius:10px"><tr><td style="padding:16px 18px 10px">
+      <p style="margin:0 0 4px;font-family:${FONT};font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${MUTED}">Your call</p>
+${slot ? `      <p style="margin:0;font-family:${FONT};font-size:19px;font-weight:bold;line-height:1.3;color:${INK}">${esc(niceDate(slot.ymd))}</p>
+      <p style="margin:2px 0 12px;font-family:${FONT};font-size:15px;line-height:1.4;color:${INK}">${esc(time)} <span style="color:${MUTED}">&middot; on your number ${esc(phoneShown)}</span></p>
+      <div>${button(googleLink(slot), 'Google Calendar', true, icon(base, 'calendar-white', 18))}${button(icsLink, 'Apple or Outlook', false, icon(base, 'calendar-navy', 18))}</div>
+      <p style="margin:0 0 8px;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">Calendar invite attached, with a reminder 15 minutes before${changed ? '. It replaces the earlier time in your calendar; if the old entry stays, please delete it' : ''}.</p>`
+    : `      <p style="margin:0 0 12px;font-family:${FONT};font-size:16px;line-height:1.45;color:${INK}">We will call you at a convenient time <span style="color:${MUTED}">&middot; on your number ${esc(phoneShown)}</span></p>`}
+${manageUrl ? `      <p style="margin:0 0 8px;font-family:${FONT};font-size:14px;line-height:1.5"><a href="${esc(manageUrl)}" target="_blank" style="color:${NAVY};font-weight:bold;text-decoration:underline">${icon(base, 'clock-navy', 16)}${slot ? 'Change day or time' : 'Choose a day and time for the call'}</a></p>` : ''}
     </td></tr></table>
-  </td></tr>` : ''}
-  <tr><td style="padding:18px 28px 4px">
-    <p style="margin:0 0 8px;font-family:${FONT};font-size:16px;font-weight:bold;color:${INK}">Your enquiry</p>
+  </td></tr>
+${details.length ? `
+  <tr><td style="padding:16px 28px 0">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-bottom:0;border-radius:8px">
-      ${row('Reference number', esc(lead.ref))}
-      ${lead.arn ? row('ARN', 'ARN-' + esc(lead.arn)) : ''}
-      ${row('Name', esc(lead.name))}
-      ${lead.city ? row('City', esc(lead.city)) : ''}
-      ${row('Services', services.length ? services.map(esc).join('<br>') : 'As written in your enquiry')}
-      ${row('Preferred call time', slot ? esc(when) : 'No preference, call anytime')}
-      ${message ? row('Your message', `<span style="font-weight:normal;white-space:pre-line">${esc(message.length > 600 ? message.slice(0, 600) + '…' : message)}</span>`) : ''}
+      ${details.join('\n      ')}
     </table>
+  </td></tr>` : ''}
+
+  <tr><td style="padding:16px 28px 0">
+    <p style="margin:0;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED}">While you wait: <a href="https://finplay.theexcelist.com/" target="_blank" style="color:${NAVY};font-weight:bold">play FinPlay</a>, our learning game for Mutual Fund Distributors.</p>
   </td></tr>
 
-  <tr><td style="padding:18px 28px 4px">
-    <p style="margin:0;font-family:${FONT};font-size:14px;line-height:1.6;color:${INK}">Want to change the time or add something? Just ${reach}.</p>
-  </td></tr>
-
-  <tr><td style="padding:18px 28px 6px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${NAVY};border-radius:10px"><tr><td style="padding:18px 20px">
-      <p style="margin:0 0 4px;font-family:${FONT};font-size:16px;font-weight:bold;color:#ffffff">Learn while you play with FinPlay</p>
-      <p style="margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:#DCE9FB">Our new game for Mutual Fund Distributors: financial crosswords and word search.</p>
-      <a href="https://finplay.theexcelist.com/" target="_blank" style="display:inline-block;padding:10px 18px;border-radius:8px;background:${GOLD};color:${INK};font-family:${FONT};font-size:14px;font-weight:bold;text-decoration:none">Play FinPlay</a>
-    </td></tr></table>
-  </td></tr>
-
-  <tr><td style="padding:22px 28px 24px">
-    <p style="margin:0 0 10px;font-family:${FONT};font-size:15px;color:${INK}">Warm regards,</p>
+  <tr><td style="padding:20px 28px 22px">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-left:4px solid ${GOLD};padding:2px 0 2px 14px">
       <p style="margin:0;font-family:${FONT};font-size:16px;font-weight:bold;color:${NAVY}">${esc(mail.signName)}</p>
       ${mail.signRole ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;color:${MUTED}">${esc(mail.signRole)}</p>` : ''}
-      <p style="margin:6px 0 0;font-family:${FONT};font-size:13px;font-weight:bold;color:${INK}">${esc(COMPANY)}</p>
+      <p style="margin:5px 0 0;font-family:${FONT};font-size:13px;font-weight:bold;color:${INK}">${esc(COMPANY)}</p>
       <p style="margin:2px 0 0;font-family:${FONT};font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${SKY}">Educate &middot; Elevate &middot; Excel</p>
-      ${contactBits.length ? `<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.7;color:${INK}">${contactBits.join(` <span style="color:${LINE}">|</span> `)}</p>` : ''}
+      ${contactBits.length ? `<p style="margin:7px 0 0;font-family:${FONT};font-size:13px;line-height:1.7;color:${INK}">${contactBits.join(` <span style="color:${LINE}">|</span> `)}</p>` : ''}
       ${mail.address ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${esc(mail.address)}</p>` : ''}
-      ${social.length ? `<p style="margin:12px 0 0;font-family:${FONT};font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${MUTED}">Follow us</p>
-      <div style="margin:6px 0 0">${social.map(([k, label]) => `<a href="${esc(mail[k])}" target="_blank" style="display:inline-block;margin:0 6px 6px 0;padding:6px 12px;border:1px solid ${NAVY};border-radius:999px;font-family:${FONT};font-size:12px;font-weight:bold;color:${NAVY};text-decoration:none">${label}</a>`).join('')}</div>` : ''}
+      ${social.length ? `<div style="margin:10px 0 0">${social.map(([k, label, file]) => `<a href="${esc(mail[k])}" target="_blank" style="display:inline-block;margin:0 14px 6px 0;font-family:${FONT};font-size:12px;font-weight:bold;color:${NAVY};text-decoration:none;white-space:nowrap">${icon(base, file, 24)}${label}</a>`).join('')}</div>` : ''}
     </td></tr></table>
   </td></tr>
 
-  <tr><td style="padding:16px 28px 20px;background:${WASH};border-top:1px solid ${LINE}">
-    <p style="margin:0 0 6px;font-family:${FONT};font-size:11px;line-height:1.6;color:${MUTED}">You are receiving this email because an enquiry was submitted on ${esc(host)} with consent to be contacted about it. If you did not submit it, or you wish to withdraw your consent, ${reach} and we will stop contacting you.</p>
-    <p style="margin:0;font-family:${FONT};font-size:11px;line-height:1.6;color:${MUTED}">${esc(COMPANY)} &middot; CIN U85499RJ2025PTC107931</p>
+  <tr><td style="padding:14px 28px 16px;background:${WASH};border-top:1px solid ${LINE}">
+    <p style="margin:0;font-family:${FONT};font-size:11px;line-height:1.6;color:${MUTED}">Sent because an enquiry was submitted on ${esc(host)} with consent to be contacted. Not you, or want us to stop? Reply to this email.<br>${esc(COMPANY)} &middot; CIN U85499RJ2025PTC107931</p>
   </td></tr>
 
 </table>
 </td></tr></table>
 </body></html>`;
 
+  const part = lines => lines.filter(Boolean).join('\n');
   const text = [
-    `Thank you, ${lead.name}`, '',
-    `We have received your enquiry. Your reference number is ${lead.ref}.`,
-    slot ? `Our team will call you on ${when}, on your contact number ${phoneShown}.` : `Our team will call you at a convenient time on your contact number ${phoneShown}.`, '',
-    ...(slot ? ['Add the call to your calendar:', 'Google Calendar: ' + googleLink(slot), 'Apple or Outlook: ' + icsLink, 'A calendar invite is also attached to this email.', ''] : []),
-    'YOUR ENQUIRY', `Reference number: ${lead.ref}`, lead.arn ? `ARN: ARN-${lead.arn}` : '', `Name: ${lead.name}`, lead.city ? `City: ${lead.city}` : '',
-    `Services: ${services.length ? services.join(', ') : 'As written in your enquiry'}`, `Preferred call time: ${slot ? when : 'No preference, call anytime'}`,
-    message ? `Your message: ${message.length > 600 ? message.slice(0, 600) + '…' : message}` : '', '',
-    `Want to change the time or add something? Just ${reach.replace(/<[^>]+>/g, '')}.`, '',
-    'Learn while you play with FinPlay: https://finplay.theexcelist.com/', '',
-    'Warm regards,', mail.signName, mail.signRole, COMPANY, 'Educate - Elevate - Excel', [mail.phone, mail.replyTo, mail.website].filter(Boolean).join(' | '), mail.address,
-    ...social.map(([k, label]) => `${label}: ${mail[k]}`), '',
-    `You are receiving this email because an enquiry was submitted on ${host} with consent to be contacted about it. If you did not submit it, or you wish to withdraw your consent, ${reach.replace(/<[^>]+>/g, '')} and we will stop contacting you.`,
-    `${COMPANY} - CIN U85499RJ2025PTC107931`,
-  ].filter((line, i, all) => line !== '' || all[i - 1] !== '').join('\n');
+    part([changed ? 'Your call time is updated' : `Thank you, ${lead.name}`,
+      (changed ? (slot ? 'Your call with our team has been moved to the time below.' : 'Your call slot has been removed.') : 'Your enquiry is with our team.') + ` Reference: ${lead.ref}.`]),
+    part(['YOUR CALL',
+      slot ? `${niceDate(slot.ymd)}, ${time}, on your number ${phoneShown}` : `We will call you at a convenient time, on your number ${phoneShown}`,
+      slot && 'Google Calendar: ' + googleLink(slot), slot && 'Apple or Outlook: ' + icsLink, slot && 'Calendar invite attached, with a reminder 15 minutes before.',
+      manageUrl && `${slot ? 'Change day or time' : 'Choose a day and time for the call'}: ${manageUrl}`]),
+    part([lead.arn && `ARN: ARN-${lead.arn}`, services.length && `Services: ${services.join(', ')}`, shortMessage && `Your message: ${shortMessage}`]),
+    'While you wait, play FinPlay: https://finplay.theexcelist.com/',
+    part([mail.signName, mail.signRole, COMPANY, 'Educate - Elevate - Excel', [mail.phone, mail.replyTo, mail.website].filter(Boolean).join(' | '), mail.address,
+      ...social.map(([k, label]) => `${label}: ${mail[k]}`)]),
+    part([`Sent because an enquiry was submitted on ${host} with consent to be contacted. Not you, or want us to stop? Reply to this email.`, `${COMPANY} - CIN U85499RJ2025PTC107931`]),
+  ].filter(Boolean).join('\n\n');
 
   return { subject, html, text, ics: slot ? calendarFile({ ...slot, host }) : null, mail };
 }

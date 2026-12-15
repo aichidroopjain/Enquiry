@@ -5,6 +5,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | Address | Who uses it | What it is |
 | --- | --- | --- |
 | `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services, enquiry box, preferred day and time, consent |
+| `/reschedule?...` | An MFD, from the link in the confirmation email | Change the day or time of the call |
 | `/admin` | The Excelist team | The admin portal (Lead desk): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
 
 ## How it is built
@@ -47,7 +48,11 @@ Every push to the `main` branch goes live by itself. A push to any other branch 
 
 ## Confirmation email
 
-After each enquiry the MFD gets a branded confirmation email: reference number, the enquiry summary, the call slot with "Add to Google Calendar" and "Apple or Outlook calendar" buttons, a calendar invite attached (with a reminder 15 minutes before the call), the signature and social media links.
+After each enquiry the MFD gets a short branded confirmation email: reference number, the call slot with "Google Calendar" and "Apple or Outlook" buttons, a calendar invite attached (with a reminder 15 minutes before the call), a "Change day or time" link, the enquiry in three lines, and the signature with social media links.
+
+The "Change day or time" link is the MFD's own: it opens `/reschedule`, shows the present call time and the open slots, and saves a new time (or "no preference"). The team sees the change in the lead's trail, the old slot is freed, and the MFD gets a second email with an invite that replaces the earlier one. A call time can be changed three times through the link; a closed or converted lead cannot be changed.
+
+The icons in the email (`public/mail/`) are our own drawings, not the logos of Google, Apple or the social networks.
 
 To switch sending on, add the details of the mailbox that sends the emails to the Vercel Environment Variables and redeploy:
 
@@ -63,7 +68,7 @@ Everything else is in the admin portal, Email tab (admin only): switch the email
 
 - No email is sent when the MFD gave no email address, when the switch is off, or while the mail service is not connected. The enquiry is saved in every case.
 - Whether the email went out is written in the lead's trail.
-- One address gets at most three confirmations a day.
+- One address gets at most five emails a day.
 - The email shows the contact number masked, the same as the form.
 
 ## Running it on a computer

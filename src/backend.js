@@ -5,6 +5,8 @@
 //   POST /api/public/arn       looks an ARN up on AMFI; contact number and email are returned masked
 //   POST /api/public/enquiry   saves a new enquiry and emails a confirmation to the MFD
 //   GET  /api/public/calendar  the calendar file (.ics) for a call slot, linked from that email
+//   GET  /api/public/booking   the call slot of one enquiry, for the MFD who holds its link from the email
+//   POST /api/public/reschedule  the MFD changes the day or time of the call
 // Team only (the Lead desk; every request carries the sign-in token):
 //   POST /api/auth/setup       creates the first admin login, or resets an admin PIN (needs SETUP_KEY)
 //   POST /api/auth/login       name + PIN
@@ -14,7 +16,7 @@
 //
 // Nothing about a lead ever goes to a browser that is not signed in.
 import { scryptSync, randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
-import { normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, sampleLead } from './mail.js';
+import { normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, sampleLead, niceDate, niceHour } from './mail.js';
 
 const AMFI_URL = 'https://www.amfiindia.com/api/distributor-agent?strOpt=ALL&search=';
 const AMFI_PAGE = '&page=1&pageSize=10';
@@ -25,7 +27,7 @@ const MAX_BODY = 300 * 1024;
 const SERVICES = ['ddq', 'inc', 'merger'];
 const ROLES = ['Admin', 'Employee'];
 const COLS = ['enquiries', 'tasks', 'staff', 'settings'];
-const PAGES = ['/', '/admin', '/enquiry-form'];   // all three show the same page file; the page decides what to show
+const PAGES = ['/', '/admin', '/enquiry-form', '/reschedule'];   // all three show the same page file; the page decides what to show
 
 const DEFAULT_SETTINGS = {
   days: [1, 2, 3, 4, 5, 6], hours: [10, 11, 12, 14, 15, 16, 17, 18], perSlot: 3, daysAhead: 21, blocked: [], closed: {},
@@ -67,6 +69,8 @@ export default {
       if (m === 'POST' && path === '/api/public/arn') return json(await publicArn(env, request, await body(request)));
       if (m === 'POST' && path === '/api/public/enquiry') return json(await publicEnquiry(env, request, await body(request)));
       if (m === 'GET' && path === '/api/public/calendar') return await publicCalendar(env, url);
+      if (m === 'GET' && path === '/api/public/booking') return json(await publicBooking(env, request, url));
+      if (m === 'POST' && path === '/api/public/reschedule') return json(await publicReschedule(env, request, await body(request)));
       if (m === 'POST' && (path === '/api/mail/preview' || path === '/api/mail/test')) return json(await mailSample(env, request, await staffOf(env, request), await body(request), path.endsWith('/test')));
       if (m === 'POST' && path === '/api/auth/setup') return json(await authSetup(env, request, await body(request)));
       if (m === 'POST' && path === '/api/auth/login') return json(await authLogin(env, request, await body(request)));
@@ -287,6 +291,16 @@ function newRef() {
   return 'TELS-' + s;
 }
 
+// Refuses a day or hour that is not open, or a slot that is full. "ownRef" is the enquiry that is moving, which does not count against the slot.
+async function slotMustBeOpen(env, settings, date, hour, ownRef) {
+  const okDay = isYmd(date) && date > istDay(-1) && date <= istDay(settings.daysAhead + 1)
+    && settings.days.includes(weekday(date)) && !settings.blocked.includes(date);
+  const okHour = settings.hours.includes(hour) && !(settings.closed[date] || []).includes(hour);
+  if (!okDay || !okHour) throw new Fail('SLOT_CLOSED', 'That day or time is not open for calls any more. Choose another slot.', 409);
+  const held = await env.DB.first('SELECT COUNT(*) AS n FROM ef_slots WHERE date = ? AND hour = ? AND ref <> ?', [date, hour, ownRef]);
+  if (Number(held.n) >= settings.perSlot) throw new Fail('SLOT_FULL', 'That slot has just filled. Choose another slot.', 409);
+}
+
 async function publicEnquiry(env, request, b) {
   await limit(env, 'enquiry', visitor(env, request), 80, 600);
   const arn = cleanArn(b.arn), manual = b.source === 'manual';
@@ -315,12 +329,7 @@ async function publicEnquiry(env, request, b) {
   let contactDate = '', contactHour = null;
   if (b.contactDate) {
     contactDate = String(b.contactDate); contactHour = Number(b.contactHour);
-    const okDay = isYmd(contactDate) && contactDate > istDay(-1) && contactDate <= istDay(settings.daysAhead + 1)
-      && settings.days.includes(weekday(contactDate)) && !settings.blocked.includes(contactDate);
-    const okHour = settings.hours.includes(contactHour) && !(settings.closed[contactDate] || []).includes(contactHour);
-    if (!okDay || !okHour) throw new Fail('SLOT_CLOSED', 'That day or time is not open for calls any more. Choose another slot.', 409);
-    const held = await env.DB.first('SELECT COUNT(*) AS n FROM ef_slots WHERE date = ? AND hour = ?', [contactDate, contactHour]);
-    if (Number(held.n) >= settings.perSlot) throw new Fail('SLOT_FULL', 'That slot has just filled. Choose another slot.', 409);
+    await slotMustBeOpen(env, settings, contactDate, contactHour, '');
   }
 
   const now = nowIso();
@@ -352,26 +361,31 @@ async function publicEnquiry(env, request, b) {
 
 /* ------------------------------------------------------------------ confirmation email */
 
+const MAILS_PER_DAY = 5;       // the confirmation, and the emails that follow changes of the call time
+const MAX_CHANGES = 3;         // how often an MFD may change the call time through the link
+// The MFD's own link in the email. Its last part can only be made by this server, so nobody can open another enquiry by guessing.
+const manageKey = (env, ref) => hmac(env, 'manage.' + ref).slice(0, 32);
+const manageUrl = (env, request, ref) => `${siteOf(env, request)}/reschedule?ref=${encodeURIComponent(ref)}&t=${manageKey(env, ref)}`;
 const siteOf = (env, request) => str(env.SITE_URL, 200).replace(/\/+$/, '') || new URL(request.url).origin;
 const readMail = async env => normMail(await getDoc(env, 'settings', 'mail'));
 
 // Emails the confirmation for a saved enquiry and notes the result on the lead. The enquiry is already saved:
 // whatever happens here, the MFD's submission stands. Answers true only when the email went out.
-async function confirmByEmail(env, request, doc) {
+async function confirmByEmail(env, request, doc, changed = false) {
   try {
     if (!doc.email || !mailReady(env)) return false;
     const mail = await readMail(env);
     if (!mail.enabled) return false;
     let result;
-    // one address gets at most three confirmations a day, so the form cannot be used to flood someone's inbox
-    try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), 3, 86400); }
-    catch (err) { result = { ok: false, error: 'Three confirmations were already sent to this address today' }; }
-    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request) }) });
+    // one address gets only a few emails a day, so the form cannot be used to flood someone's inbox
+    try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), MAILS_PER_DAY, 86400); }
+    catch (err) { result = { ok: false, error: `${MAILS_PER_DAY} emails were already sent to this address today` }; }
+    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request), manageUrl: manageUrl(env, request, doc.ref), changed }) });
     const now = nowIso(), invite = validSlot(doc.contactDate, doc.contactHour);
     const latest = (await getDoc(env, 'enquiries', doc.ref)) || doc;
     latest.mail = { status: result.ok ? 'sent' : 'failed', at: now, to: doc.email, error: result.ok ? '' : result.error };
     latest.history = [...(Array.isArray(latest.history) ? latest.history : []), { at: now, by: 'System',
-      text: result.ok ? `Confirmation email sent to ${doc.email}${invite ? ', with the calendar invite' : ''}` : `Confirmation email could not be sent: ${result.error}` }];
+      text: result.ok ? `${changed ? 'Email about the changed call time' : 'Confirmation email'} sent to ${doc.email}${invite ? ', with the calendar invite' : ''}` : `${changed ? 'Email about the changed call time' : 'Confirmation email'} could not be sent: ${result.error}` }];
     await env.DB.batch([putRow('enquiries', doc.ref, latest), bump()]);
     if (!result.ok) console.error('Confirmation email failed:', result.error);
     return result.ok;
@@ -386,9 +400,50 @@ async function publicCalendar(env, url) {
   const ymd = String(url.searchParams.get('d') || ''), hour = Number(url.searchParams.get('h'));
   const ref = /^TELS-[A-Z0-9]{5}$/.test(url.searchParams.get('ref') || '') ? url.searchParams.get('ref') : '';
   if (!validSlot(ymd, hour)) throw new Fail('BAD_SLOT', 'This calendar link is not complete.', 400);
-  return new Response(calendarFile({ ymd, hour, ref, host: url.host, mail: await readMail(env) }), {
+  const change = Math.min(99, Math.max(0, Number(url.searchParams.get('n')) || 0));
+  return new Response(calendarFile({ ymd, hour, ref, host: url.host, mail: await readMail(env), change }), {
     headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="Call with The Excelist.ics"', 'cache-control': 'no-store' },
   });
+}
+
+/* ------------------------------------------------------------------ the MFD changes the call time */
+
+// Finds the enquiry behind a link from the email, or refuses. A closed or converted lead, or one whose consent was withdrawn, cannot be changed.
+async function leadOfLink(env, ref, key) {
+  const gone = new Fail('BAD_LINK', 'This link is not valid any more. Please reply to our email or call us to change the time.', 404);
+  if (!/^TELS-[A-Z0-9]{5}$/.test(String(ref)) || !sameText(String(key || ''), manageKey(env, ref))) throw gone;
+  const lead = await getDoc(env, 'enquiries', ref);
+  if (!lead) throw gone;
+  return lead;
+}
+const bookingView = lead => {
+  const open = !['Closed', 'Converted'].includes(lead.status || 'New') && !(lead.consent && lead.consent.withdrawnAt);
+  const left = Math.max(0, MAX_CHANGES - (Number(lead.reschedules) || 0));
+  return { name: lead.name, ref: lead.ref, contactDate: lead.contactDate || '', contactHour: typeof lead.contactHour === 'number' ? lead.contactHour : null, canChange: open && left > 0, changesLeft: left, closed: !open };
+};
+async function publicBooking(env, request, url) {
+  await limit(env, 'booking', visitor(env, request), 120, 600);
+  return { ok: true, ...bookingView(await leadOfLink(env, url.searchParams.get('ref'), url.searchParams.get('t'))) };
+}
+const slotWords = (date, hour) => (date ? `${niceDate(date)}, ${niceHour(hour)} to ${niceHour(hour + 1)} IST` : 'no preferred time');
+async function publicReschedule(env, request, b) {
+  await limit(env, 'resched', visitor(env, request), 30, 600);
+  const lead = await leadOfLink(env, b.ref, b.t), view = bookingView(lead);
+  if (view.closed) throw new Fail('LEAD_CLOSED', 'This enquiry is closed, so the call time cannot be changed here. Please reply to our email or call us.', 409);
+  if (!view.canChange) throw new Fail('NO_CHANGES_LEFT', `The call time was already changed ${MAX_CHANGES} times. Please reply to our email or call us to change it again.`, 409);
+  let date = '', hour = null;
+  if (b.contactDate) {
+    date = String(b.contactDate); hour = Number(b.contactHour);
+    if (date === view.contactDate && hour === view.contactHour) throw new Fail('SAME_SLOT', 'This is already your call time. Choose a different day or time.', 409);
+    await slotMustBeOpen(env, await readSettings(env), date, hour, lead.ref);
+  } else if (!view.contactDate) throw new Fail('SAME_SLOT', 'No call time is set yet. Choose a day and time.', 409);
+  const now = nowIso();
+  const next = { ...lead, contactDate: date, contactHour: hour, updatedAt: now, reschedules: (Number(lead.reschedules) || 0) + 1,
+    history: [...(Array.isArray(lead.history) ? lead.history : []), { at: now, by: 'MFD', text: `Call time changed by the MFD from ${slotWords(view.contactDate, view.contactHour)} to ${slotWords(date, hour)}` }] };
+  await env.DB.batch([putRow('enquiries', lead.ref, next), slotRow(lead.ref, next), bump()]);
+  configCache.at = 0;
+  const emailed = await confirmByEmail(env, request, next, true);
+  return { ok: true, emailed, ...bookingView(next) };
 }
 
 // Admin: see the email with a sample enquiry, or send that sample to an address, using the signature as typed (saved or not).
@@ -397,7 +452,8 @@ async function mailSample(env, request, me, b, send) {
   const mail = normMail(b.mail && typeof b.mail === 'object' ? b.mail : await getDoc(env, 'settings', 'mail'));
   const lead = sampleLead();
   if (b.noSlot) { lead.contactDate = ''; lead.contactHour = null; }
-  const email = confirmationEmail({ lead, mail, site: siteOf(env, request) });
+  if (b.changed) lead.reschedules = 1;
+  const email = confirmationEmail({ lead, mail, site: siteOf(env, request), manageUrl: `${siteOf(env, request)}/reschedule?ref=${lead.ref}&t=sample`, changed: !!b.changed });
   if (!send) return { ok: true, subject: email.subject, html: email.html };
   const to = str(b.to, 120);
   if (!validEmail(to)) throw new Fail('EMAIL', 'Enter a valid email address to send the test to.');

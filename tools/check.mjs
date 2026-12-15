@@ -64,16 +64,19 @@ try {
   const first = inbox.find(m => m.rcpt.includes('contact@aravaliwealth.example'));
   check('enquiry answers that the email went', e1.emailed === true);
   check('confirmation email reaches the MFD', !!first && first.mail.subject.includes(e1.ref) && first.mail.from.text.includes('The Excelist'), inbox.map(m => m.rcpt).join());
-  check('email shows slot, masked number and reference', !!first && first.mail.html.includes('Your call slot') && first.mail.html.includes('900***0101') && !first.mail.html.includes('9000000101') && first.mail.text.includes(e1.ref));
+  check('email shows slot, masked number and reference', !!first && first.mail.subject.startsWith('Enquiry received: ') && first.mail.html.includes('Your call') && first.mail.html.includes('900***0101') && !first.mail.html.includes('9000000101') && first.mail.text.includes(e1.ref));
   check('email carries the calendar invite', !!first && first.mail.attachments.length === 1 && first.mail.attachments[0].contentType === 'text/calendar' && first.mail.attachments[0].content.toString().includes('DTSTART:' + date.replace(/-/g, '') + 'T' + String(hour - 6).padStart(2, '0') + '3000Z'), first && first.mail.attachments.map(a => a.contentType + a.content.toString()).join());
   check('email links point to the site and to Google Calendar', !!first && first.mail.html.includes('https://enq.example.test/api/public/calendar?d=' + date) && first.mail.html.includes('https://calendar.google.com/calendar/render?') && first.mail.html.includes('https://enq.example.test/logo.png'));
+  const link = first && (first.mail.text.match(/Change day or time: (\S+)/) || [])[1];
+  check('email has the MFD\'s own change link and our own icons', !!link && link.startsWith('https://enq.example.test/reschedule?ref=' + e1.ref + '&t=') && first.mail.html.includes(link.replace(/&/g, '&amp;')) && ['calendar-white', 'calendar-navy', 'clock-navy', 'work', 'video', 'photos', 'community'].every(f => first.mail.html.includes('https://enq.example.test/mail/' + f + '.png')));
+  const key = link ? new URL(link).searchParams.get('t') : '';
   check('replies go to the team mailbox', !!first && first.mail.replyTo && first.mail.replyTo.text === 'info@theexcelist.com');
   check('no email when the MFD gave none', !inbox.some(m => m.mail.html.includes('Manual MFD')));
   check('one email for each saved enquiry, none for refused ones', inbox.filter(m => m.rcpt.includes('contact@aravaliwealth.example')).length === 2, inbox.length);
   check('signature has the company, contact details and social links', !!first && first.mail.html.includes('The Excelist Learning Solutions Private Limited') && first.mail.html.includes('+91 9414428749') && ['https://www.linkedin.com/in/chidrup-jain-21b353276/', 'https://youtube.com/@the.excelist?si=m6ShUbBy6aozCbWR', 'https://www.instagram.com/the.excelist/', 'https://www.facebook.com/profile.php?id=61588519837488'].every(u => first.mail.html.includes(u.replace(/&/g, '&amp;')) && first.mail.text.includes(u)));
   const ics = await fetch(base + '/api/public/calendar?d=' + date + '&h=' + hour + '&ref=' + e1.ref);
   const icsText = await ics.text();
-  check('calendar link gives a calendar file', ics.status === 200 && ics.headers.get('content-type').startsWith('text/calendar') && icsText.includes('BEGIN:VEVENT') && icsText.includes('UID:' + e1.ref) && icsText.includes('TRIGGER:-PT15M'), icsText.slice(0, 200));
+  check('calendar link gives a calendar file', ics.status === 200 && ics.headers.get('content-type').startsWith('text/calendar') && icsText.includes('BEGIN:VEVENT') && icsText.includes('UID:' + e1.ref + '@') && icsText.includes('SEQUENCE:0') && icsText.includes('TRIGGER:-PT15M'), icsText.slice(0, 200));
   check('calendar link refuses junk', (await fetch(base + '/api/public/calendar?d=tomorrow&h=99')).status === 400);
   check('email preview needs sign-in', (await call('POST', '/api/mail/preview', {})).status === 401);
 
@@ -95,7 +98,7 @@ try {
   check('lead records that the email was sent', lead.mail && lead.mail.status === 'sent' && lead.history.some(h => h.by === 'System' && h.text.includes('Confirmation email sent to contact@aravaliwealth.example, with the calendar invite')), JSON.stringify(lead.mail));
   check('admin gets the email settings', data.mail && data.mail.ready === true && data.mail.settings.enabled === true && data.mail.from.includes('info@theexcelist.example'), JSON.stringify(data.mail));
   const prev = await call('POST', '/api/mail/preview', { mail: { signName: 'Chidrup Jain', signRole: 'Founder <b>and</b> Director' }, noSlot: true }, A);
-  check('preview uses the typed signature, safely', prev.ok && prev.html.includes('Chidrup Jain') && prev.html.includes('Founder &lt;b&gt;and&lt;/b&gt; Director') && !prev.html.includes('Your call slot') && prev.html.includes('convenient time'));
+  check('preview uses the typed signature, safely', prev.ok && prev.html.includes('Chidrup Jain') && prev.html.includes('Founder &lt;b&gt;and&lt;/b&gt; Director') && !prev.html.includes('Google Calendar') && prev.html.includes('convenient time') && prev.html.includes('Choose a day and time for the call'));
   check('test email needs a valid address', (await call('POST', '/api/mail/test', { to: 'nobody' }, A)).code === 'EMAIL');
   const before = inbox.length;
   check('test email is sent', (await call('POST', '/api/mail/test', { to: 'owner@theexcelist.example', mail: { teamCopy: 'team@theexcelist.example' } }, A)).ok && inbox.length === before + 1 && inbox[before].mail.subject.startsWith('[Test] ') && inbox[before].rcpt.join() === 'owner@theexcelist.example', inbox.slice(before).map(m => m.rcpt.join()).join(' / '));
@@ -112,8 +115,8 @@ try {
   check('switched off: enquiry saved, no email', e6.ok && e6.emailed === false && inbox.length === n2);
   await call('PUT', '/api/docs/settings/mail', { enabled: true }, A);
   const sent = [];
-  for (let i = 0; i < 4; i++) sent.push((await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Flood Tester', phone: '9811122233', email: 'Flood@tester.example', svc: [], message: 'x', consent: { given: true } })).emailed);
-  check('at most three emails a day to one address', sent.join() === 'true,true,true,false', sent.join());
+  for (let i = 0; i < 6; i++) sent.push((await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Flood Tester', phone: '9811122233', email: 'Flood@tester.example', svc: [], message: 'x', consent: { given: true } })).emailed);
+  check('at most five emails a day to one address', sent.join() === 'true,true,true,true,true,false', sent.join());
   data = await call('GET', '/api/sync', undefined, A);
   check('a held-back email is noted on the lead', data.enquiries.filter(r => r.data.name === 'Flood Tester' && r.data.mail && r.data.mail.status === 'failed' && /already sent/.test(r.data.mail.error)).length === 1);
 
@@ -124,7 +127,7 @@ try {
   check('employee signs in', emp.ok);
   const E = emp.token;
   const empData = await call('GET', '/api/sync', undefined, E);
-  check('employee sees all leads, but not the email settings', empData.enquiries.length === 9 && empData.mail === undefined);
+  check('employee sees all leads, but not the email settings', empData.enquiries.length === 11 && empData.mail === undefined);
   check('employee cannot change email settings or send tests', (await call('PUT', '/api/docs/settings/mail', { enabled: false }, E)).status === 403 && (await call('POST', '/api/mail/test', { to: 'a@b.example' }, E)).status === 403);
   check('employee updates a lead', (await call('PATCH', '/api/docs/enquiries/' + e1.ref, { status: 'Contacted', ownerId: 'semp1', assignedTo: 'Bhavit' }, E)).ok);
   check('employee adds a task', (await call('PUT', '/api/docs/tasks/t1', { id: 't1', title: 'Call back', status: 'Open' }, E)).ok);
@@ -135,10 +138,33 @@ try {
   check('employee cannot make himself admin', (await call('PATCH', '/api/docs/staff/semp1', { role: 'Admin' }, E)).status === 403);
   check('employee cannot load leads in bulk', (await call('PUT', '/api/docs/enquiries/TELS-ZZZZZ', { name: 'x' }, E)).status === 403);
 
+  // ---- the MFD changes the call time through the link in the email
+  check('change link: wrong key refused', (await call('GET', '/api/public/booking?ref=' + e1.ref + '&t=' + 'a'.repeat(32))).code === 'BAD_LINK' && (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: 'nope', contactDate: date, contactHour: hour })).code === 'BAD_LINK');
+  const bk = await call('GET', '/api/public/booking?ref=' + e1.ref + '&t=' + key);
+  check('change link shows only the slot and name', bk.ok && bk.contactDate === date && bk.contactHour === hour && bk.canChange === true && bk.changesLeft === 3 && !JSON.stringify(bk).includes('9000000101') && !JSON.stringify(bk).includes('@'), JSON.stringify(bk));
+  check('same slot is not a change', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour })).code === 'SAME_SLOT');
+  check('closed day refused on a change', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: '2020-01-01', contactHour: hour })).code === 'SLOT_CLOSED');
+  const hour2 = cfg.settings.hours[2], nMail = inbox.length;
+  const moved = await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour2 });
+  check('call time changed', moved.ok && moved.contactHour === hour2 && moved.changesLeft === 2 && moved.emailed === true, JSON.stringify(moved));
+  const upd = inbox[nMail];
+  check('email about the change, with an invite that replaces the old one', inbox.length === nMail + 1 && upd.mail.subject.startsWith('Call time changed: ' + e1.ref) && upd.mail.html.includes('Your call time is updated') && upd.mail.attachments.length === 1 && upd.mail.attachments[0].content.toString().includes('UID:' + e1.ref + '@') && upd.mail.attachments[0].content.toString().includes('SEQUENCE:1') && upd.mail.attachments[0].content.toString().includes('T' + String(hour2 - 6).padStart(2, '0') + '3000Z'), upd && upd.mail.subject);
+  cfg = await call('GET', '/api/public/config');
+  check('old slot freed, new slot held', cfg.booked[date][hour] === 2 && cfg.booked[date][hour2] === 1, JSON.stringify(cfg.booked));
+  data = await call('GET', '/api/sync', undefined, A);
+  const movedLead = data.enquiries.find(r => r.id === e1.ref).data;
+  check('lead trail shows who changed the time', movedLead.contactHour === hour2 && movedLead.reschedules === 1 && movedLead.history.some(h => h.by === 'MFD' && /^Call time changed by the MFD from .* to /.test(h.text)) && movedLead.history.some(h => /Email about the changed call time sent/.test(h.text)), JSON.stringify(movedLead.history));
+  check('a full slot cannot be taken by a change', (await call('PUT', '/api/docs/settings/contact', { ...cfg.settings, perSlot: 2 }, A)).ok && (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour })).code === 'SLOT_FULL');
+  await call('PUT', '/api/docs/settings/contact', { ...cfg.settings, perSlot: 3 }, A);
+  check('change to no preference', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: '', contactHour: null })).contactDate === '');
+  check('third change back to a slot', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour })).changesLeft === 0);
+  check('a fourth change is refused', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour2 })).code === 'NO_CHANGES_LEFT');
+
   // ---- slots follow the lead
   await call('PATCH', '/api/docs/enquiries/' + e1.ref, { status: 'Closed' }, A);
   cfg = await call('GET', '/api/public/config');
   check('closing a lead frees its slot', cfg.booked[date][hour] === 2, JSON.stringify(cfg.booked));
+  check('a closed lead cannot be rescheduled', (await call('GET', '/api/public/booking?ref=' + e1.ref + '&t=' + key)).closed === true);
   check('sample leads take no slot', (await call('PUT', '/api/docs/enquiries/TELS-S0001', { ref: 'TELS-S0001', sample: true, name: 'Sample', contactDate: date, contactHour: hour, status: 'New' }, A)).ok
     && (await call('GET', '/api/public/config')).booked[date][hour] === 2);
   check('admin saves settings', (await call('PUT', '/api/docs/settings/contact', { ...cfg.settings, perSlot: 2, blocked: [date, 'junk'] }, A)).ok);
