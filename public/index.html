@@ -374,6 +374,9 @@ table.mini{min-width:560px}
 .subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;border-bottom:1px solid var(--line)}
 .subtabs a{padding:10px 14px;font-weight:600;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .subtabs a[aria-current="page"]{color:var(--accent-text);border-color:var(--accent)}
+.setnav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.setnav a{padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.setnav a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .slotgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:16px;align-items:start}
 .acal-title{font-family:var(--display);font-size:17px;min-width:150px;text-align:center}
 .acal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
@@ -444,9 +447,12 @@ table.mini{min-width:560px}
     <a href="#leads" id="subEnq">Leads</a>
     <a href="#tasks" id="subTasks">Tasks</a>
     <a href="#slots" id="subSlots">Slot calendar</a>
+    <a href="#settings" id="subSet">Setting</a>
+  </nav>
+  <nav class="setnav" id="setNav" aria-label="Setting" hidden>
     <a href="#team" id="subTeam">Team</a>
-    <a href="#terms" id="subTerms">Consent terms</a>
     <a href="#email" id="subMail">Email</a>
+    <a href="#terms" id="subTerms">Consent terms</a>
     <a href="#signature" id="subSign">My signature</a>
   </nav>
 
@@ -577,7 +583,7 @@ table.mini{min-width:560px}
       <label class="check" for="mlOn"><input type="checkbox" id="mlOn"><span>Send emails to the MFD: the confirmation after each enquiry, and the new time whenever the call is rescheduled (with a calendar invite)</span></label>
       <label class="check" for="mlFollow" style="margin-top:10px"><input type="checkbox" id="mlFollow"><span>Also email the MFD when the team sets a next follow-up date (the team member can untick it each time)</span></label>
       <h3 style="margin-top:18px">Office signature</h3>
-      <p class="msg">Used on emails the site sends by itself: the confirmation after an enquiry, and a call time changed by the MFD. Emails sent through a team member's action carry that person's own signature (tab "My signature"), with these office details for whatever they left empty.</p>
+      <p class="msg">Used on emails the site sends by itself: the confirmation after an enquiry, and a call time changed by the MFD. Emails sent through a team member's action carry that person's own signature (Setting > My signature), with these office details for whatever they left empty.</p>
       <div class="grid2">
         <div class="f"><label for="mlName">Name</label><input class="in" id="mlName" maxlength="80" autocomplete="off"></div>
         <div class="f"><label for="mlRole">Designation (optional)</label><input class="in" id="mlRole" maxlength="80" autocomplete="off"></div>
@@ -699,7 +705,12 @@ table.mini{min-width:560px}
       var tab = $("#sub" + k); if (!tab) return;
       if (k === sub || (k === "Enq" && sub === "Lead")) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
     });
+    /* Team, Email, Consent terms and My signature sit together under the one menu "Setting" */
+    var inSet = SET_KEYS.indexOf(sub) >= 0;
+    $("#setNav").hidden = !inSet;
+    if (inSet) $("#subSet").setAttribute("aria-current", "page"); else $("#subSet").removeAttribute("aria-current");
   }
+  var SET_KEYS = ["Team", "Mail", "Terms", "Sign"];
   /* The admin portal opens only at the address /admin. At the enquiry form's address it is never shown, whatever is typed after the #. */
   var ON_ADMIN = /\/admin\/?$/.test(location.pathname);
   /* The address /reschedule is the MFD's own link from the confirmation email, to change the day or time of the call. */
@@ -709,6 +720,7 @@ table.mini{min-width:560px}
     var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail", "#signature": "Sign" };
     var hsh = location.hash, sub = ON_ADMIN ? map[hsh] || "Home" : null, leadId = ON_ADMIN && hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
     if (leadId) sub = "Lead";
+    if (ON_ADMIN && hsh === "#settings") sub = me && me.role !== "Admin" ? "Sign" : "Team";   /* "Setting" opens on its first section */
     var admin = !!sub;
     if (admin && me && me.role !== "Admin" && (sub === "Team" || sub === "Terms" || sub === "Mail")) sub = "Home";
     $("#viewEnquiry").hidden = admin || ON_RESCHED;
@@ -2092,6 +2104,7 @@ table.mini{min-width:560px}
     if (signed) {
       $("#whoText").textContent = "Signed in: " + me.name + " (" + me.role + ")";
       $("#subTeam").hidden = !isAdmin(); $("#subTerms").hidden = !isAdmin(); $("#subMail").hidden = !isAdmin();
+      $("#subSet").setAttribute("href", isAdmin() ? "#team" : "#signature");
       return;
     }
     var ready = teamReady(), hasAdmin = !!window.site.state.setupDone, setup = !hasAdmin || resetMode;
@@ -2101,7 +2114,7 @@ table.mini{min-width:560px}
     $("#suSave").textContent = hasAdmin ? "Reset admin PIN" : "Create admin login";
     $("#gateH").textContent = !ready ? "Staff sign-in" : !hasAdmin ? "Set up the admin login" : resetMode ? "Reset an admin PIN" : "Staff sign-in";
     $("#gateInfo").textContent = !ready ? "Loading…"
-      : !hasAdmin ? "No admin login exists yet. Create the first one here. The admin then adds employee logins in the Team tab."
+      : !hasAdmin ? "No admin login exists yet. Create the first one here. The admin then adds employee logins under Setting > Team."
       : resetMode ? "Type the admin's name exactly as it was created, a new PIN, and the setup key."
       : "Enter your name and your PIN.";
   }

@@ -390,8 +390,8 @@ async function emailLead(env, request, doc, kind, by = null) {
     if (doc.consent && doc.consent.withdrawnAt) return none('consent to contact was withdrawn');
     if (!mailReady(env)) return none('the mail service is not connected');
     const mail = await readMail(env);
-    if (!mail.enabled) return none('emails are switched off in the Email tab');
-    if (kind.followUp && !mail.followUp) return none('follow-up emails are switched off in the Email tab');
+    if (!mail.enabled) return none('emails are switched off under Setting > Email');
+    if (kind.followUp && !mail.followUp) return none('follow-up emails are switched off under Setting > Email');
     let result;
     // one address gets only a few emails a day, so the form cannot be used to flood someone's inbox
     try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), MAILS_PER_DAY, 86400); }
@@ -565,7 +565,7 @@ async function authSetup(env, request, b) {
   let id, stamp = newStamp();
   if (existing) {
     const p = await getDoc(env, 'staff', existing.id);
-    if (!p || p.role !== 'Admin') throw new Fail('NOT_ADMIN', 'This name is not an admin login. An admin can reset it in the Team tab.', 403);
+    if (!p || p.role !== 'Admin') throw new Fail('NOT_ADMIN', 'This name is not an admin login. An admin can reset it under Setting > Team.', 403);
     id = existing.id;
     await env.DB.batch([
       ['UPDATE ef_staff_auth SET pin_hash = ?, stamp = ?, fails = 0, locked_until = 0 WHERE id = ?', [hashPin(b.pin), stamp, id]],

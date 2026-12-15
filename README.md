@@ -6,7 +6,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | --- | --- | --- |
 | `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services, enquiry box, preferred day and time, consent |
 | `/reschedule?...` | An MFD, from the link in the confirmation email | Change the day or time of the call |
-| `/admin` | The Excelist team | The admin portal (Lead desk): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
+| `/admin` | The Excelist team | The admin portal (Lead desk), with the menus Today, Leads, Tasks, Slot calendar and Setting (Team, Email, Consent terms, My signature; an employee sees only My signature there): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
 
 ## How it is built
 
@@ -41,7 +41,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
    | `SECRET` | any long random text (40 characters or more). Signs the sign-in tokens. Changing it signs everyone out |
    | `SETUP_KEY` | a long password of your choice. Needed once to create the first admin login, and later to reset a forgotten admin PIN |
 
-4. **Deploy**, then open `/admin`, enter your name, a PIN and the setup key. You are now the admin; add the employee logins in the Team tab.
+4. **Deploy**, then open `/admin`, enter your name, a PIN and the setup key. You are now the admin; add the employee logins under Setting > Team.
 5. **Domain** (optional): Settings > Domains, for example `enquiry.theexcelist.com`.
 
 Every push to the `main` branch goes live by itself. A push to any other branch gets its own preview address from Vercel and does not change the live site.
@@ -54,9 +54,9 @@ The "Change day or time" link is the MFD's own: it opens `/reschedule`, shows th
 
 The team can do the same from the lead page, tab "Reschedule call" (admins and employees): pick the new date and slot, add a note, and the MFD is emailed the new time. A change by the team does not use up the MFD's own three changes.
 
-When a team member sets a next follow-up date (in a call record, or under "Status and follow-up"), the MFD gets a short email with that date and a whole-day calendar entry. Each save has a tick box to leave the email out, and the Email tab has a switch for all follow-up emails.
+When a team member sets a next follow-up date (in a call record, or under "Status and follow-up"), the MFD gets a short email with that date and a whole-day calendar entry. Each save has a tick box to leave the email out, and Setting > Email has a switch for all follow-up emails.
 
-Signatures: emails the site sends by itself (the confirmation, a change made by the MFD) carry the office signature from the Email tab. Emails sent through a team member's action (a rescheduled call, a follow-up date) carry that person's own signature, which each admin and employee sets under "My signature": name, designation and phone. Until someone sets one, their login name is used with the office phone. Replies always go to the office reply address (business@theexcelist.com unless changed in the Email tab).
+Signatures: emails the site sends by itself (the confirmation, a change made by the MFD) carry the office signature from Setting > Email. Emails sent through a team member's action (a rescheduled call, a follow-up date) carry that person's own signature, which each admin and employee sets under Setting > My signature: name, designation and phone. Until someone sets one, their login name is used with the office phone. Replies always go to the office reply address (business@theexcelist.com unless changed under Setting > Email).
 
 The icons in the email (`public/mail/`) are our own drawings, not the logos of Google, Apple or the social networks.
 
@@ -70,7 +70,7 @@ To switch sending on, add the details of the mailbox that sends the emails to th
 | `SMTP_PASS` | the mailbox password, or an app password where the provider asks for one |
 | `MAIL_FROM` | optional: the sender shown to the MFD, for example `The Excelist <info@theexcelist.com>` |
 
-Everything else is in the admin portal, Email tab (admin only): switch the email on or off, the signature, the social media links, a hidden copy for the team mailbox, a preview, and "Send test email".
+Everything else is in the admin portal under Setting > Email (admin only): switch the email on or off, the signature, the social media links, a hidden copy for the team mailbox, a preview, and "Send test email".
 
 - No email is sent when the MFD gave no email address, when the switch is off, or while the mail service is not connected. The enquiry is saved in every case.
 - Whether the email went out is written in the lead's trail.
