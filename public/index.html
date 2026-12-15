@@ -447,6 +447,7 @@ table.mini{min-width:560px}
     <a href="#team" id="subTeam">Team</a>
     <a href="#terms" id="subTerms">Consent terms</a>
     <a href="#email" id="subMail">Email</a>
+    <a href="#signature" id="subSign">My signature</a>
   </nav>
 
   <div id="admHome">
@@ -555,13 +556,28 @@ table.mini{min-width:560px}
     </section>
   </div>
 
+  <div id="admSign" hidden>
+    <section class="panel" aria-labelledby="sgH" style="margin-top:16px">
+      <h2 id="sgH">My email signature</h2>
+      <p class="msg">Emails that go to an MFD because of your action, a rescheduled call or a next follow-up date, are signed with these details. Replies from the MFD go to the office mailbox.</p>
+      <div class="grid2">
+        <div class="f"><label for="sgName">Name</label><input class="in" id="sgName" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="sgRole">Designation (optional)</label><input class="in" id="sgRole" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="sgPhone">Phone (optional)</label><input class="in" id="sgPhone" maxlength="40" autocomplete="off"><span class="msg">Leave empty to show the office number.</span></div>
+      </div>
+      <div class="row"><button type="button" class="btn primary" id="sgSave">Save my signature</button><button type="button" class="btn" id="sgPrev">Show preview</button><p class="msg" id="sgMsg" role="status"></p></div>
+      <iframe id="sgFrame" title="Preview of an email with my signature" sandbox="" hidden style="width:100%;height:860px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
+    </section>
+  </div>
+
   <div id="admMail" hidden>
     <section class="panel" aria-labelledby="mailH" style="margin-top:16px">
       <h2 id="mailH">Confirmation email</h2>
       <p class="msg" id="mlState" role="status"></p>
       <label class="check" for="mlOn"><input type="checkbox" id="mlOn"><span>Send emails to the MFD: the confirmation after each enquiry, and the new time whenever the call is rescheduled (with a calendar invite)</span></label>
       <label class="check" for="mlFollow" style="margin-top:10px"><input type="checkbox" id="mlFollow"><span>Also email the MFD when the team sets a next follow-up date (the team member can untick it each time)</span></label>
-      <h3 style="margin-top:18px">Signature</h3>
+      <h3 style="margin-top:18px">Office signature</h3>
+      <p class="msg">Used on emails the site sends by itself: the confirmation after an enquiry, and a call time changed by the MFD. Emails sent through a team member's action carry that person's own signature (tab "My signature"), with these office details for whatever they left empty.</p>
       <div class="grid2">
         <div class="f"><label for="mlName">Name</label><input class="in" id="mlName" maxlength="80" autocomplete="off"></div>
         <div class="f"><label for="mlRole">Designation (optional)</label><input class="in" id="mlRole" maxlength="80" autocomplete="off"></div>
@@ -676,7 +692,7 @@ table.mini{min-width:560px}
   function normArn(v) { return String(v || "").replace(/\D/g, ""); }
 
   /* ---------- Views ---------- */
-  var SUB_KEYS = ["Home", "Enq", "Lead", "Tasks", "Slots", "Team", "Terms", "Mail"];
+  var SUB_KEYS = ["Home", "Enq", "Lead", "Tasks", "Slots", "Team", "Terms", "Mail", "Sign"];
   function showSub(sub) {
     SUB_KEYS.forEach(function (k) {
       $("#adm" + k).hidden = k !== sub;
@@ -690,7 +706,7 @@ table.mini{min-width:560px}
   var ON_RESCHED = /\/reschedule\/?$/.test(location.pathname), rs = null;
   $(".tabs").hidden = !ON_ADMIN;   /* the enquiry form shows no buttons in the header; the admin portal shows only its own */
   function route() {
-    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail" };
+    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail", "#signature": "Sign" };
     var hsh = location.hash, sub = ON_ADMIN ? map[hsh] || "Home" : null, leadId = ON_ADMIN && hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
     if (leadId) sub = "Lead";
     var admin = !!sub;
@@ -1158,7 +1174,33 @@ table.mini{min-width:560px}
     /* on sign-out, or when the server ends the sign-in, the page is loaded afresh so that no lead stays behind on a shared computer */
     window.site.onSession(function () { if (!window.site.signedIn()) { location.reload(); return; } crmChanged(); });
   }
-  function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); renderMail(); }
+  function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); renderMail(); renderSign(); }
+
+  /* ---------- Each team member's own email signature ---------- */
+  var signDirty = false, signFor = "";
+  function signValues() { return { name: $("#sgName").value.trim(), role: $("#sgRole").value.trim(), phone: $("#sgPhone").value.trim() }; }
+  function renderSign() {
+    if (!me) { signFor = ""; signDirty = false; return; }
+    if (signDirty && signFor === me.id) return;
+    var sg = me.sign || {};
+    signFor = me.id; signDirty = false;
+    $("#sgName").value = sg.name || me.name || ""; $("#sgRole").value = sg.role || ""; $("#sgPhone").value = sg.phone || "";
+  }
+  $("#admSign").addEventListener("input", function () { signDirty = true; });
+  $("#sgSave").addEventListener("click", function () {
+    var v = signValues(), btn = $("#sgSave");
+    if (!v.name) { setMsg("#sgMsg", "Enter the name for your signature.", "bad"); $("#sgName").focus(); return; }
+    btn.disabled = true; setMsg("#sgMsg", "Saving…", "");
+    window.site.saveSignature(v).then(function () { btn.disabled = false; signDirty = false; setMsg("#sgMsg", "Your signature is saved.", "ok"); },
+      function (e) { btn.disabled = false; setMsg("#sgMsg", e && e.message ? e.message : "Could not save. Try again.", "bad"); });
+  });
+  $("#sgPrev").addEventListener("click", function () {
+    var v = signValues(), btn = $("#sgPrev");
+    if (!v.name) { setMsg("#sgMsg", "Enter the name for your signature.", "bad"); $("#sgName").focus(); return; }
+    btn.disabled = true; setMsg("#sgMsg", "Preparing the preview…", "");
+    window.site.signaturePreview(v).then(function (res) { btn.disabled = false; setMsg("#sgMsg", "", ""); var f = $("#sgFrame"); f.hidden = false; f.srcdoc = res.html; },
+      function (e) { btn.disabled = false; setMsg("#sgMsg", e && e.message ? e.message : "Could not prepare the preview.", "bad"); });
+  });
 
   /* ---------- Change of call time by the MFD (address /reschedule) ---------- */
   function rsWhen(b) { return b.contactDate ? dateLabel(b.contactDate) + ", " + slotLabel(b.contactHour) + " IST" : ""; }

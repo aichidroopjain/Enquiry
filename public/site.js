@@ -141,6 +141,9 @@
     staffReschedule: function (ref, date, hour, email, note) {
       return api("POST", "/api/leads/reschedule", { ref: ref, contactDate: date, contactHour: hour, email: !!email, note: note || "" }).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); });
     },
+    // a team member's own email signature: save it, or see it on a sample email
+    saveSignature: function (sign) { return api("PUT", "/api/me/signature", { sign: sign }).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); }); },
+    signaturePreview: function (sign) { return api("POST", "/api/me/signature/preview", { sign: sign }); },
     // confirmation email (admin): save the signature, see the email with a sample enquiry, send that sample to an address
     saveMail: function (data) { return api("PUT", "/api/docs/settings/mail", data).then(function () { if (state.mail) state.mail.settings = clone(data); syncSoon(); }); },
     mailPreview: function (data, kind) { return api("POST", "/api/mail/preview", { mail: data, noSlot: kind === "none", changed: kind === "changed", followUp: kind === "followup" }); },

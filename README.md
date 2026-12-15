@@ -56,6 +56,8 @@ The team can do the same from the lead page, tab "Reschedule call" (admins and e
 
 When a team member sets a next follow-up date (in a call record, or under "Status and follow-up"), the MFD gets a short email with that date and a whole-day calendar entry. Each save has a tick box to leave the email out, and the Email tab has a switch for all follow-up emails.
 
+Signatures: emails the site sends by itself (the confirmation, a change made by the MFD) carry the office signature from the Email tab. Emails sent through a team member's action (a rescheduled call, a follow-up date) carry that person's own signature, which each admin and employee sets under "My signature": name, designation and phone. Until someone sets one, their login name is used with the office phone. Replies always go to the office reply address (business@theexcelist.com unless changed in the Email tab).
+
 The icons in the email (`public/mail/`) are our own drawings, not the logos of Google, Apple or the social networks.
 
 To switch sending on, add the details of the mailbox that sends the emails to the Vercel Environment Variables and redeploy:

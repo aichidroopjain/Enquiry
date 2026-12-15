@@ -70,7 +70,8 @@ try {
   const link = first && (first.mail.text.match(/Change day or time: (\S+)/) || [])[1];
   check('email has the MFD\'s own change link and our own icons', !!link && link.startsWith('https://enq.example.test/reschedule?ref=' + e1.ref + '&t=') && first.mail.html.includes(link.replace(/&/g, '&amp;')) && ['calendar-white', 'calendar-navy', 'clock-navy', 'work', 'video', 'photos', 'community'].every(f => first.mail.html.includes('https://enq.example.test/mail/' + f + '.png')));
   const key = link ? new URL(link).searchParams.get('t') : '';
-  check('replies go to the team mailbox', !!first && first.mail.replyTo && first.mail.replyTo.text === 'info@theexcelist.com');
+  check('signature has no tagline line; office signature on the automatic email', !!first && !/Educate (&middot;|-) Elevate/.test(first.mail.html.split('border-left:4px solid #F59E0B')[1] || 'x Educate - Elevate') && !first.mail.text.includes('Educate') && first.mail.html.includes('Team The Excelist'));
+  check('replies go to the team mailbox', !!first && first.mail.replyTo && first.mail.replyTo.text === 'business@theexcelist.com' && first.mail.html.includes('mailto:business@theexcelist.com'));
   check('no email when the MFD gave none', !inbox.some(m => m.mail.html.includes('Manual MFD')));
   check('one email for each saved enquiry, none for refused ones', inbox.filter(m => m.rcpt.includes('contact@aravaliwealth.example')).length === 2, inbox.length);
   check('signature has the company, contact details and social links', !!first && first.mail.html.includes('The Excelist Learning Solutions Private Limited') && first.mail.html.includes('+91 9414428749') && ['https://www.linkedin.com/in/chidrup-jain-21b353276/', 'https://youtube.com/@the.excelist?si=m6ShUbBy6aozCbWR', 'https://www.instagram.com/the.excelist/', 'https://www.facebook.com/profile.php?id=61588519837488'].every(u => first.mail.html.includes(u.replace(/&/g, '&amp;')) && first.mail.text.includes(u)));
@@ -108,7 +109,7 @@ try {
   check('test email is sent', (await call('POST', '/api/mail/test', { to: 'owner@theexcelist.example', mail: { teamCopy: 'team@theexcelist.example' } }, A)).ok && inbox.length === before + 1 && inbox[before].mail.subject.startsWith('[Test] ') && inbox[before].rcpt.join() === 'owner@theexcelist.example', inbox.slice(before).map(m => m.rcpt.join()).join(' / '));
   check('admin saves email settings', (await call('PUT', '/api/docs/settings/mail', { enabled: true, signName: 'Chidrup Jain', signRole: 'Founder and Director', teamCopy: 'team@theexcelist.example', replyTo: 'not-an-email', instagram: '', facebook: 'javascript:alert(1)' }, A)).ok);
   data = await call('GET', '/api/sync', undefined, A);
-  check('saved settings come back cleaned', data.mail.settings.instagram === '' && data.mail.settings.facebook.startsWith('https://www.facebook.com/') && data.mail.settings.signName === 'Chidrup Jain' && data.mail.settings.teamCopy === 'team@theexcelist.example' && data.mail.settings.replyTo === 'info@theexcelist.com' && data.mail.settings.phone === '+91 9414428749', JSON.stringify(data.mail.settings));
+  check('saved settings come back cleaned', data.mail.settings.instagram === '' && data.mail.settings.facebook.startsWith('https://www.facebook.com/') && data.mail.settings.signName === 'Chidrup Jain' && data.mail.settings.teamCopy === 'team@theexcelist.example' && data.mail.settings.replyTo === 'business@theexcelist.com' && data.mail.settings.phone === '+91 9414428749', JSON.stringify(data.mail.settings));
   const n1 = inbox.length;
   const e5 = await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Copy Tester', phone: '9811122233', email: 'copy@tester.example', city: 'Jaipur', svc: ['inc'], inc: { type: ['LLP'] }, message: '', consent: { given: true } });
   check('an emptied social link is left out', inbox.length === n1 + 1 && !inbox[n1].mail.html.includes('Instagram') && inbox[n1].mail.html.includes('LinkedIn'));
@@ -172,6 +173,12 @@ try {
   check('employee reschedules a call and the MFD is emailed', sm.ok && sm.emailed === true && /sent to the MFD/.test(sm.mailNote) && inbox.length === nM + 1 && inbox[nM].mail.subject === 'Call time changed: Staff Moves (' + e7.ref + ')' && inbox[nM].rcpt.includes('staffmoves@tester.example'), JSON.stringify(sm));
   data = await call('GET', '/api/sync', undefined, A);
   let sl = data.enquiries.find(r => r.id === e7.ref).data;
+  check('employee without a saved signature: email signed with the login name', inbox[nM].mail.html.includes('>Bhavit</p>') && !inbox[nM].mail.html.includes('Team The Excelist') && !inbox[nM].mail.html.includes('Founder and Director') && inbox[nM].mail.replyTo.text === 'business@theexcelist.com');
+  check('signature needs sign-in', (await call('PUT', '/api/me/signature', { sign: { name: 'X' } })).status === 401);
+  const sg = await call('PUT', '/api/me/signature', { sign: { name: 'Bhavit Sharma', role: 'Compliance Associate <i>', phone: '+91 90000 11111', admin: true } }, E);
+  check('employee saves an own signature', sg.ok && sg.sign.name === 'Bhavit Sharma' && Object.keys(sg.sign).join() === 'name,role,phone');
+  const sp = await call('POST', '/api/me/signature/preview', { sign: { name: 'Preview Name', role: 'Preview Role' } }, E);
+  check('signature preview shows unsaved values on a sample email', sp.ok && sp.html.includes('Preview Name') && sp.html.includes('Preview Role') && sp.html.includes('+91 9414428749'));
   check('trail names the employee and the note; MFD keeps its own three changes', sl.contactHour === cfg.settings.hours[4] && sl.calSeq === 1 && sl.reschedules === undefined && sl.history.some(h => h.by === 'Bhavit' && /^Call time changed from .* to .*\. Note: MFD asked on phone$/.test(h.text)), JSON.stringify(sl.history));
   check('team cannot take a closed day either', (await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: '2020-01-01', contactHour: hour }, E)).code === 'SLOT_CLOSED');
   nM = inbox.length;
@@ -182,6 +189,9 @@ try {
   check('follow-up date emails the MFD', fu.ok && fu.emailed === true && inbox.length === nM + 1 && inbox[nM].mail.subject.startsWith('Next follow-up on ') && inbox[nM].mail.subject.endsWith(': Staff Moves (' + e7.ref + ')') && inbox[nM].mail.attachments[0].content.toString().includes('SUMMARY:Staff Moves: follow-up from The Excelist') && inbox[nM].mail.html.includes('Next follow-up') && inbox[nM].mail.attachments.length === 1 && inbox[nM].mail.attachments[0].filename === 'Follow-up from The Excelist.ics' && inbox[nM].mail.attachments[0].content.toString().includes('DTSTART;VALUE=DATE:' + fday.replace(/-/g, '')), JSON.stringify(fu) + (inbox[nM] ? inbox[nM].mail.subject : ''));
   data = await call('GET', '/api/sync', undefined, A);
   sl = data.enquiries.find(r => r.id === e7.ref).data;
+  check('follow-up email carries the employee signature', inbox[nM].mail.html.includes('>Bhavit Sharma</p>') && inbox[nM].mail.html.includes('Compliance Associate &lt;i&gt;') && inbox[nM].mail.html.includes('+91 90000 11111') && !inbox[nM].mail.html.includes('+91 9414428749') && inbox[nM].mail.text.includes('Bhavit Sharma\nCompliance Associate <i>') && inbox[nM].mail.replyTo.text === 'business@theexcelist.com');
+  const stf = (await call('GET', '/api/sync', undefined, A)).staff.find(p => p.id === 'semp1').data;
+  check('saving a signature keeps the login as it was', stf.role === 'Employee' && stf.active === true && stf.name === 'Bhavit' && stf.sign.name === 'Bhavit Sharma' && stf.admin === undefined, JSON.stringify(stf));
   check('the wish is not stored on the lead; trail notes the email', sl._email === undefined && sl.followUp === fday && sl.history.some(h => /Email about the follow-up date sent to staffmoves@tester.example, with the calendar entry/.test(h.text)), JSON.stringify(sl.history.slice(-2)));
   check('same follow-up date again: no second email', (await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: fday, _email: 'followup' }, E)).emailed === undefined && inbox.length === nM + 1);
   check('follow-up date without the wish: no email', (await call('PATCH', '/api/docs/enquiries/' + e7.ref, { followUp: day(9) }, E)).emailed === undefined && inbox.length === nM + 1);

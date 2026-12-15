@@ -16,7 +16,7 @@ export const DEFAULT_MAIL = {
   enabled: true,        // the confirmation after an enquiry, and the email after a change of the call time
   followUp: true,       // the email when the team sets a next follow-up date
   signName: 'Team The Excelist', signRole: '',
-  phone: '+91 9414428749', replyTo: 'info@theexcelist.com', website: 'www.theexcelist.com', address: '',
+  phone: '+91 9414428749', replyTo: 'business@theexcelist.com', website: 'www.theexcelist.com', address: '',
   teamCopy: '',
   linkedin: 'https://www.linkedin.com/in/chidrup-jain-21b353276/',
   youtube: 'https://youtube.com/@the.excelist?si=m6ShUbBy6aozCbWR',
@@ -32,15 +32,29 @@ export function normMail(raw) {
   const s = raw && typeof raw === 'object' ? raw : {}, d = DEFAULT_MAIL;
   const text = (k, max) => (s[k] === undefined ? d[k] : one(s[k], max));
   const mail = k => { const v = text(k, 120); return !v || emailOk(v) ? v : d[k]; };
+  // settings saved before the reply address became business@theexcelist.com still hold the earlier one: they move to the new address
+  const early = !(Number(s.v) >= 2);
   return {
     enabled: s.enabled === undefined ? d.enabled : s.enabled !== false,
     followUp: s.followUp === undefined ? d.followUp : s.followUp !== false,
     signName: text('signName', 80) || d.signName, signRole: text('signRole', 80),
-    phone: text('phone', 40), replyTo: mail('replyTo'), website: text('website', 80).replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+    phone: text('phone', 40), replyTo: early && mail('replyTo') === 'info@theexcelist.com' ? d.replyTo : mail('replyTo'), website: text('website', 80).replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
     address: text('address', 200), teamCopy: mail('teamCopy'),
     ...Object.fromEntries(SOCIAL.map(([k]) => { const v = s[k] === undefined ? d[k] : String(s[k] ?? '').trim(); return [k, !v || linkOk(v) ? v : d[k]]; })),
-    updatedAt: one(s.updatedAt, 40),
+    updatedAt: one(s.updatedAt, 40), v: 2,
   };
+}
+
+// A team member's own signature: name, designation and phone. What is left empty comes from the login name and the office settings.
+export function normSign(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  return { name: one(s.name, 80), role: one(s.role, 80), phone: one(s.phone, 40) };
+}
+// The settings for an email sent through a team member: the office settings, signed with that person's name.
+export function withSignature(mail, staff) {
+  if (!staff) return mail;
+  const own = normSign(staff.sign);
+  return { ...mail, signName: own.name || one(staff.name, 80) || mail.signName, signRole: own.role, phone: own.phone || mail.phone };
 }
 
 /* ------------------------------------------------------------------ dates and the calendar entry */
@@ -190,7 +204,6 @@ ${details.length ? `
       <p style="margin:0;font-family:${FONT};font-size:16px;font-weight:bold;color:${NAVY}">${esc(mail.signName)}</p>
       ${mail.signRole ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;color:${MUTED}">${esc(mail.signRole)}</p>` : ''}
       <p style="margin:5px 0 0;font-family:${FONT};font-size:13px;font-weight:bold;color:${INK}">${esc(COMPANY)}</p>
-      <p style="margin:2px 0 0;font-family:${FONT};font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${SKY}">Educate &middot; Elevate &middot; Excel</p>
       ${contactBits.length ? `<p style="margin:7px 0 0;font-family:${FONT};font-size:13px;line-height:1.7;color:${INK}">${contactBits.join(` <span style="color:${LINE}">|</span> `)}</p>` : ''}
       ${mail.address ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${esc(mail.address)}</p>` : ''}
       ${social.length ? `<div style="margin:10px 0 0">${social.map(([k, label, file]) => `<a href="${esc(mail[k])}" target="_blank" style="display:inline-block;margin:0 14px 6px 0;font-family:${FONT};font-size:12px;font-weight:bold;color:${NAVY};text-decoration:none;white-space:nowrap">${icon(base, file, 24)}${label}</a>`).join('')}</div>` : ''}
@@ -215,7 +228,7 @@ ${details.length ? `
       manageUrl && `${slot ? 'Change day or time' : 'Choose a day and time for the call'}: ${manageUrl}`]),
     part([lead.arn && `ARN: ARN-${lead.arn}`, services.length && `Services: ${services.join(', ')}`, shortMessage && `Your message: ${shortMessage}`]),
     'While you wait, play FinPlay: https://finplay.theexcelist.com/',
-    part([mail.signName, mail.signRole, COMPANY, 'Educate - Elevate - Excel', [mail.phone, mail.replyTo, mail.website].filter(Boolean).join(' | '), mail.address,
+    part([mail.signName, mail.signRole, COMPANY, [mail.phone, mail.replyTo, mail.website].filter(Boolean).join(' | '), mail.address,
       ...social.map(([k, label]) => `${label}: ${mail[k]}`)]),
     part([`Sent because an enquiry was submitted on ${host} with consent to be contacted. Not you, or want us to stop? Reply to this email.`, `${COMPANY} - CIN U85499RJ2025PTC107931`]),
   ].filter(Boolean).join('\n\n');
@@ -243,7 +256,6 @@ ${body}
       <p style="margin:0;font-family:${FONT};font-size:16px;font-weight:bold;color:${NAVY}">${esc(mail.signName)}</p>
       ${mail.signRole ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;color:${MUTED}">${esc(mail.signRole)}</p>` : ''}
       <p style="margin:5px 0 0;font-family:${FONT};font-size:13px;font-weight:bold;color:${INK}">${esc(COMPANY)}</p>
-      <p style="margin:2px 0 0;font-family:${FONT};font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${SKY}">Educate &middot; Elevate &middot; Excel</p>
       ${contactBits.length ? `<p style="margin:7px 0 0;font-family:${FONT};font-size:13px;line-height:1.7;color:${INK}">${contactBits.join(` <span style="color:${LINE}">|</span> `)}</p>` : ''}
       ${mail.address ? `<p style="margin:2px 0 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${esc(mail.address)}</p>` : ''}
       ${social.length ? `<div style="margin:10px 0 0">${social.map(([k, label, file]) => `<a href="${esc(mail[k])}" target="_blank" style="display:inline-block;margin:0 14px 6px 0;font-family:${FONT};font-size:12px;font-weight:bold;color:${NAVY};text-decoration:none;white-space:nowrap">${icon(base, file, 24)}${label}</a>`).join('')}</div>` : ''}
@@ -258,7 +270,7 @@ ${body}
 </td></tr></table>
 </body></html>`;
 }
-const signText = mail => [mail.signName, mail.signRole, COMPANY, 'Educate - Elevate - Excel', [mail.phone, mail.replyTo, mail.website].filter(Boolean).join(' | '), mail.address,
+const signText = mail => [mail.signName, mail.signRole, COMPANY, [mail.phone, mail.replyTo, mail.website].filter(Boolean).join(' | '), mail.address,
   ...SOCIAL.filter(([k]) => mail[k]).map(([k, label]) => `${label}: ${mail[k]}`)].filter(Boolean).join('\n');
 const footText = host => `Sent because an enquiry was submitted on ${host} with consent to be contacted. Not you, or want us to stop? Reply to this email.\n${COMPANY} - CIN U85499RJ2025PTC107931`;
 

@@ -13,11 +13,12 @@
 //   GET  /api/sync             all leads, tasks, team and settings
 //   POST /api/leads/reschedule a team member changes the day or time of a lead's call
 //   POST /api/mail/preview | /api/mail/test   the emails with a sample enquiry (admin)
+//   PUT  /api/me/signature     a team member's own email signature;  POST /api/me/signature/preview shows it on a sample email
 //   PUT | PATCH | DELETE /api/docs/<enquiries|tasks|staff|settings>/<id>
 //
 // Nothing about a lead ever goes to a browser that is not signed in.
 import { scryptSync, randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
-import { normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, validDay, sampleLead, niceDate, niceHour } from './mail.js';
+import { normSign, withSignature, normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, validDay, sampleLead, niceDate, niceHour } from './mail.js';
 
 const AMFI_URL = 'https://www.amfiindia.com/api/distributor-agent?strOpt=ALL&search=';
 const AMFI_PAGE = '&page=1&pageSize=10';
@@ -76,6 +77,7 @@ export default {
       if (m === 'POST' && (path === '/api/mail/preview' || path === '/api/mail/test')) return json(await mailSample(env, request, await staffOf(env, request), await body(request), path.endsWith('/test')));
       if (m === 'POST' && path === '/api/auth/setup') return json(await authSetup(env, request, await body(request)));
       if (m === 'POST' && path === '/api/auth/login') return json(await authLogin(env, request, await body(request)));
+      if ((m === 'PUT' && path === '/api/me/signature') || (m === 'POST' && path === '/api/me/signature/preview')) return json(await mySignature(env, request, await staffOf(env, request), await body(request), m === 'PUT'));
       if (m === 'GET' && path === '/api/sync') return json(await sync(env, await staffOf(env, request), url.searchParams.get('v')));
       const doc = path.match(/^\/api\/docs\/([a-z]+)\/([A-Za-z0-9_-]{1,64})$/);
       if (doc && COLS.includes(doc[1]) && ['PUT', 'PATCH', 'DELETE'].includes(m)) {
@@ -377,8 +379,10 @@ const readMail = async env => normMail(await getDoc(env, 'settings', 'mail'));
 //   {}                  the confirmation after a new enquiry
 //   { changed: true }   the call time was changed (by the MFD or by the team)
 //   { followUp: date }  the team set a next follow-up date
+// "by" is the team member whose action sends the email: it then carries that person's signature. Emails the site sends by itself
+// (the confirmation, a change made by the MFD) carry the office signature.
 // The lead is already saved: whatever happens here, that stands. Answers { sent, note } - the note is for the team member's screen.
-async function emailLead(env, request, doc, kind) {
+async function emailLead(env, request, doc, kind, by = null) {
   const what = kind.followUp ? 'Email about the follow-up date' : kind.changed ? 'Email about the changed call time' : 'Confirmation email';
   const none = why => ({ sent: false, note: `No email was sent: ${why}.` });
   try {
@@ -393,7 +397,7 @@ async function emailLead(env, request, doc, kind) {
     try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), MAILS_PER_DAY, 86400); }
     catch (err) { result = { ok: false, error: `${MAILS_PER_DAY} emails were already sent to this address today` }; }
     const open = !['Closed', 'Converted'].includes(doc.status || 'New');
-    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request), manageUrl: open ? manageUrl(env, request, doc.ref) : '', sign: calendarSeal(env), ...kind }) });
+    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail: withSignature(mail, by), site: siteOf(env, request), manageUrl: open ? manageUrl(env, request, doc.ref) : '', sign: calendarSeal(env), ...kind }) });
     const now = nowIso(), invite = kind.followUp ? ', with the calendar entry' : validSlot(doc.contactDate, doc.contactHour) ? ', with the calendar invite' : '';
     const latest = (await getDoc(env, 'enquiries', doc.ref)) || doc;
     latest.mail = { status: result.ok ? 'sent' : 'failed', at: now, to: doc.email, error: result.ok ? '' : result.error };
@@ -481,14 +485,26 @@ async function staffReschedule(env, request, me, b) {
     history: [...(Array.isArray(lead.history) ? lead.history : []), { at: now, by: me.name, text: `Call time changed from ${slotWords(was.date, was.hour)} to ${slotWords(date, hour)}${note ? '. Note: ' + note : ''}` }] };
   await env.DB.batch([putRow('enquiries', next.ref, next), slotRow(next.ref, next), bump()]);
   configCache.at = 0;
-  const mail = b.email === false ? { sent: false, note: 'No email was sent, as chosen.' } : await emailLead(env, request, next, { changed: true });
+  const mail = b.email === false ? { sent: false, note: 'No email was sent, as chosen.' } : await emailLead(env, request, next, { changed: true }, me);
   return { ok: true, emailed: mail.sent, mailNote: mail.note };
+}
+
+// A team member saves their own signature, or looks at it on a sample email before saving.
+async function mySignature(env, request, me, b, save) {
+  const sign = normSign(b.sign);
+  if (save) {
+    await env.DB.batch([putRow('staff', me.id, { ...me, sign }), bump()]);
+    return { ok: true, sign };
+  }
+  const lead = sampleLead(); lead.calSeq = 1;
+  const email = confirmationEmail({ lead, mail: withSignature(await readMail(env), { ...me, sign }), site: siteOf(env, request), manageUrl: `${siteOf(env, request)}/reschedule?ref=${lead.ref}&t=sample`, changed: true, sign: calendarSeal(env) });
+  return { ok: true, subject: email.subject, html: email.html };
 }
 
 // Admin: see the email with a sample enquiry, or send that sample to an address, using the signature as typed (saved or not).
 async function mailSample(env, request, me, b, send) {
   adminOnly(me);
-  const mail = normMail(b.mail && typeof b.mail === 'object' ? b.mail : await getDoc(env, 'settings', 'mail'));
+  const mail = normMail(b.mail && typeof b.mail === 'object' ? { ...b.mail, v: 2 } : await getDoc(env, 'settings', 'mail'));
   const lead = sampleLead();
   if (b.noSlot) { lead.contactDate = ''; lead.contactHour = null; }
   if (b.changed) lead.calSeq = 1;
@@ -609,7 +625,7 @@ async function writeDoc(env, request, me, method, col, id, data) {
   if (col === 'settings') {
     adminOnly(me);
     if (!['contact', 'mail'].includes(id) || method === 'DELETE') throw new Fail('NOT_FOUND', 'Unknown request.', 404);
-    await env.DB.batch([putRow('settings', id, id === 'mail' ? { ...normMail(data), updatedAt: nowIso() } : normSettings(data)), bump()]);
+    await env.DB.batch([putRow('settings', id, id === 'mail' ? { ...normMail({ ...data, v: 2 }), updatedAt: nowIso() } : normSettings(data)), bump()]);
     configCache.at = 0;
     return { ok: true };
   }
@@ -639,7 +655,7 @@ async function writeDoc(env, request, me, method, col, id, data) {
   if (col === 'enquiries') { list.push(slotRow(id, next)); configCache.at = 0; }
   await env.DB.batch(list);
   if (wish === 'followup' && method === 'PATCH' && validDay(next.followUp) && next.followUp !== old.followUp) {
-    const mail = await emailLead(env, request, next, { followUp: next.followUp });
+    const mail = await emailLead(env, request, next, { followUp: next.followUp }, me);
     return { ok: true, emailed: mail.sent, mailNote: mail.note };
   }
   return { ok: true };
