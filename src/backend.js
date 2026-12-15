@@ -3,15 +3,18 @@
 // Open to everyone (the enquiry form):
 //   GET  /api/public/config    slot settings, consent terms and how many calls each slot already holds
 //   POST /api/public/arn       looks an ARN up on AMFI; contact number and email are returned masked
-//   POST /api/public/enquiry   saves a new enquiry
+//   POST /api/public/enquiry   saves a new enquiry and emails a confirmation to the MFD
+//   GET  /api/public/calendar  the calendar file (.ics) for a call slot, linked from that email
 // Team only (the Lead desk; every request carries the sign-in token):
 //   POST /api/auth/setup       creates the first admin login, or resets an admin PIN (needs SETUP_KEY)
 //   POST /api/auth/login       name + PIN
 //   GET  /api/sync             all leads, tasks, team and settings
+//   POST /api/mail/preview | /api/mail/test   the confirmation email with a sample enquiry (admin)
 //   PUT | PATCH | DELETE /api/docs/<enquiries|tasks|staff|settings>/<id>
 //
 // Nothing about a lead ever goes to a browser that is not signed in.
 import { scryptSync, randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
+import { normMail, confirmationEmail, sendConfirmation, mailReady, mailFrom, calendarFile, validSlot, sampleLead } from './mail.js';
 
 const AMFI_URL = 'https://www.amfiindia.com/api/distributor-agent?strOpt=ALL&search=';
 const AMFI_PAGE = '&page=1&pageSize=10';
@@ -63,6 +66,8 @@ export default {
       if (m === 'GET' && path === '/api/public/config') return json(await publicConfig(env));
       if (m === 'POST' && path === '/api/public/arn') return json(await publicArn(env, request, await body(request)));
       if (m === 'POST' && path === '/api/public/enquiry') return json(await publicEnquiry(env, request, await body(request)));
+      if (m === 'GET' && path === '/api/public/calendar') return await publicCalendar(env, url);
+      if (m === 'POST' && (path === '/api/mail/preview' || path === '/api/mail/test')) return json(await mailSample(env, request, await staffOf(env, request), await body(request), path.endsWith('/test')));
       if (m === 'POST' && path === '/api/auth/setup') return json(await authSetup(env, request, await body(request)));
       if (m === 'POST' && path === '/api/auth/login') return json(await authLogin(env, request, await body(request)));
       if (m === 'GET' && path === '/api/sync') return json(await sync(env, await staffOf(env, request), url.searchParams.get('v')));
@@ -342,7 +347,66 @@ async function publicEnquiry(env, request, b) {
     }
   }
   configCache.at = 0;
-  return { ok: true, ref: doc.ref };
+  return { ok: true, ref: doc.ref, emailed: await confirmByEmail(env, request, doc) };
+}
+
+/* ------------------------------------------------------------------ confirmation email */
+
+const siteOf = (env, request) => str(env.SITE_URL, 200).replace(/\/+$/, '') || new URL(request.url).origin;
+const readMail = async env => normMail(await getDoc(env, 'settings', 'mail'));
+
+// Emails the confirmation for a saved enquiry and notes the result on the lead. The enquiry is already saved:
+// whatever happens here, the MFD's submission stands. Answers true only when the email went out.
+async function confirmByEmail(env, request, doc) {
+  try {
+    if (!doc.email || !mailReady(env)) return false;
+    const mail = await readMail(env);
+    if (!mail.enabled) return false;
+    let result;
+    // one address gets at most three confirmations a day, so the form cannot be used to flood someone's inbox
+    try { await limit(env, 'mailto', hmac(env, 'mailto.' + doc.email.toLowerCase()).slice(0, 24), 3, 86400); }
+    catch (err) { result = { ok: false, error: 'Three confirmations were already sent to this address today' }; }
+    if (!result) result = await sendConfirmation(env, { to: doc.email, email: confirmationEmail({ lead: doc, mail, site: siteOf(env, request) }) });
+    const now = nowIso(), invite = validSlot(doc.contactDate, doc.contactHour);
+    const latest = (await getDoc(env, 'enquiries', doc.ref)) || doc;
+    latest.mail = { status: result.ok ? 'sent' : 'failed', at: now, to: doc.email, error: result.ok ? '' : result.error };
+    latest.history = [...(Array.isArray(latest.history) ? latest.history : []), { at: now, by: 'System',
+      text: result.ok ? `Confirmation email sent to ${doc.email}${invite ? ', with the calendar invite' : ''}` : `Confirmation email could not be sent: ${result.error}` }];
+    await env.DB.batch([putRow('enquiries', doc.ref, latest), bump()]);
+    if (!result.ok) console.error('Confirmation email failed:', result.error);
+    return result.ok;
+  } catch (err) {
+    console.error('Confirmation email step failed:', err && err.message);
+    return false;
+  }
+}
+
+// The calendar file behind the "Apple or Outlook calendar" button of the email. It holds only the slot, nothing about the lead.
+async function publicCalendar(env, url) {
+  const ymd = String(url.searchParams.get('d') || ''), hour = Number(url.searchParams.get('h'));
+  const ref = /^TELS-[A-Z0-9]{5}$/.test(url.searchParams.get('ref') || '') ? url.searchParams.get('ref') : '';
+  if (!validSlot(ymd, hour)) throw new Fail('BAD_SLOT', 'This calendar link is not complete.', 400);
+  return new Response(calendarFile({ ymd, hour, ref, host: url.host, mail: await readMail(env) }), {
+    headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'attachment; filename="Call with The Excelist.ics"', 'cache-control': 'no-store' },
+  });
+}
+
+// Admin: see the email with a sample enquiry, or send that sample to an address, using the signature as typed (saved or not).
+async function mailSample(env, request, me, b, send) {
+  adminOnly(me);
+  const mail = normMail(b.mail && typeof b.mail === 'object' ? b.mail : await getDoc(env, 'settings', 'mail'));
+  const lead = sampleLead();
+  if (b.noSlot) { lead.contactDate = ''; lead.contactHour = null; }
+  const email = confirmationEmail({ lead, mail, site: siteOf(env, request) });
+  if (!send) return { ok: true, subject: email.subject, html: email.html };
+  const to = str(b.to, 120);
+  if (!validEmail(to)) throw new Fail('EMAIL', 'Enter a valid email address to send the test to.');
+  if (!mailReady(env)) throw new Fail('MAIL_OFF', 'The mail service is not connected yet. Add SMTP_HOST, SMTP_USER and SMTP_PASS in the hosting settings, then redeploy.', 503);
+  await limit(env, 'mailtest', me.id, 10, 600);
+  email.mail = { ...email.mail, teamCopy: '' };     // a test goes only to the address typed
+  const result = await sendConfirmation(env, { to, email: { ...email, subject: '[Test] ' + email.subject } });
+  if (!result.ok) throw new Fail('MAIL_FAILED', 'The test email could not be sent: ' + result.error, 502);
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ team sign-in */
@@ -431,10 +495,12 @@ async function sync(env, me, have) {
   const v = ver ? String(ver.v) : '0';
   if (have !== null && have === v) return { ok: true, v, same: true, me: me.id };
   const out = { ok: true, v, me: me.id, enquiries: [], tasks: [], staff: [], settings: null };
+  let mailDoc = null;
   for (const row of await env.DB.all('SELECT col, id, data FROM ef_docs')) {
     const data = JSON.parse(row.data);
-    if (row.col === 'settings') { if (row.id === 'contact') out.settings = normSettings(data); } else if (out[row.col]) out[row.col].push({ id: row.id, data });
+    if (row.col === 'settings') { if (row.id === 'contact') out.settings = normSettings(data); else if (row.id === 'mail') mailDoc = data; } else if (out[row.col]) out[row.col].push({ id: row.id, data });
   }
+  if (me.role === 'Admin') out.mail = { settings: normMail(mailDoc), ready: mailReady(env), from: mailReady(env) ? mailFrom(env) : '' };
   return out;
 }
 
@@ -446,8 +512,8 @@ async function activeAdminsWithout(env, id) {
 async function writeDoc(env, me, method, col, id, data) {
   if (col === 'settings') {
     adminOnly(me);
-    if (id !== 'contact' || method === 'DELETE') throw new Fail('NOT_FOUND', 'Unknown request.', 404);
-    await env.DB.batch([putRow('settings', 'contact', normSettings(data)), bump()]);
+    if (!['contact', 'mail'].includes(id) || method === 'DELETE') throw new Fail('NOT_FOUND', 'Unknown request.', 404);
+    await env.DB.batch([putRow('settings', id, id === 'mail' ? { ...normMail(data), updatedAt: nowIso() } : normSettings(data)), bump()]);
     configCache.at = 0;
     return { ok: true };
   }

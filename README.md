@@ -14,6 +14,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | Page | `public/index.html` | The form and the Lead desk (one page, two views) |
 | Page data | `public/site.js` | Sends changes to the server and fetches other people's changes every 12 seconds |
 | Server | `src/backend.js` | Checks and saves enquiries, looks ARNs up on AMFI, checks team sign-in |
+| Email | `src/mail.js` | The confirmation email: template, signature, calendar invite, sending |
 | Database | `src/db.js` | Turso (libSQL). Tables are created by themselves on first use. All table names start with `ef_` |
 | Hosting | `vercel.json`, `api/index.js` | Vercel, Mumbai region |
 
@@ -44,12 +45,33 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 
 Every push to the `main` branch goes live by itself. A push to any other branch gets its own preview address from Vercel and does not change the live site.
 
+## Confirmation email
+
+After each enquiry the MFD gets a branded confirmation email: reference number, the enquiry summary, the call slot with "Add to Google Calendar" and "Apple or Outlook calendar" buttons, a calendar invite attached (with a reminder 15 minutes before the call), the signature and social media links.
+
+To switch sending on, add the details of the mailbox that sends the emails to the Vercel Environment Variables and redeploy:
+
+| Name | Value |
+| --- | --- |
+| `SMTP_HOST` | the outgoing mail server of the mailbox, for example `smtp.gmail.com` or `smtp.zoho.in` |
+| `SMTP_PORT` | `465` (or `587`) |
+| `SMTP_USER` | the mailbox login, usually the email address |
+| `SMTP_PASS` | the mailbox password, or an app password where the provider asks for one |
+| `MAIL_FROM` | optional: the sender shown to the MFD, for example `The Excelist <info@theexcelist.com>` |
+
+Everything else is in the admin portal, Email tab (admin only): switch the email on or off, the signature, the social media links, a hidden copy for the team mailbox, a preview, and "Send test email".
+
+- No email is sent when the MFD gave no email address, when the switch is off, or while the mail service is not connected. The enquiry is saved in every case.
+- Whether the email went out is written in the lead's trail.
+- One address gets at most three confirmations a day.
+- The email shows the contact number masked, the same as the form.
+
 ## Running it on a computer
 
 ```
 npm install
 npm run local      # http://localhost:8788 , setup key: local-setup-key
-npm test           # 58 checks of the server on a throw-away database
+npm test           # checks of the server on a throw-away database, with a test mailbox
 ```
 
 On a computer the ARN lookup answers ARN 900101 to 900104 from made-up records, so AMFI is not needed. Set `LIVE_AMFI=1` to ask AMFI itself.

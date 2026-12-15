@@ -14,7 +14,7 @@
 
   var cols = { enquiries: {}, tasks: {}, staff: {} };
   var settings = null, version = null, started = false;
-  var state = { setupDone: false, booked: {}, online: true };
+  var state = { setupDone: false, booked: {}, online: true, mail: null };   // mail: confirmation-email settings, sent to admins only
   var listeners = { enquiries: [], tasks: [], staff: [], settings: [], session: [], state: [] };
 
   function fail(code, message) { var e = new Error(message || code); e.code = code; return e; }
@@ -65,6 +65,7 @@
           d[name].forEach(function (row) { cols[name][row.id] = row.data; });
         });
         if (d.settings) settings = d.settings;
+        state.mail = d.mail || null;
         fireAll();
       }
       if (again) { again = false; return sync(true); }
@@ -79,7 +80,7 @@
     if (!token) return;
     token = ""; myId = ""; version = null;
     try { window.localStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
-    cols = { enquiries: {}, tasks: {}, staff: {} };
+    cols = { enquiries: {}, tasks: {}, staff: {} }; state.mail = null;
     fireAll(); fire("session");
     loadPublic().catch(function () {});
   }
@@ -131,6 +132,10 @@
     setup: function (name, pin, key) { return api("POST", "/api/auth/setup", { name: name, pin: pin, key: key }).then(opened); },
     login: function (name, pin) { return api("POST", "/api/auth/login", { name: name, pin: pin }).then(opened); },
     logout: dropSession,
+    // confirmation email (admin): save the signature, see the email with a sample enquiry, send that sample to an address
+    saveMail: function (data) { return api("PUT", "/api/docs/settings/mail", data).then(function () { if (state.mail) state.mail.settings = clone(data); syncSoon(); }); },
+    mailPreview: function (data, noSlot) { return api("POST", "/api/mail/preview", { mail: data, noSlot: !!noSlot }); },
+    mailTest: function (to, data, noSlot) { return api("POST", "/api/mail/test", { to: to, mail: data, noSlot: !!noSlot }); },
     saveFile: function (filename, data) {
       var url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
       var a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click();

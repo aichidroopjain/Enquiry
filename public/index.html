@@ -428,6 +428,7 @@ table.mini{min-width:560px}
     <a href="#slots" id="subSlots">Slot calendar</a>
     <a href="#team" id="subTeam">Team</a>
     <a href="#terms" id="subTerms">Consent terms</a>
+    <a href="#email" id="subMail">Email</a>
   </nav>
 
   <div id="admHome">
@@ -536,6 +537,44 @@ table.mini{min-width:560px}
     </section>
   </div>
 
+  <div id="admMail" hidden>
+    <section class="panel" aria-labelledby="mailH" style="margin-top:16px">
+      <h2 id="mailH">Confirmation email</h2>
+      <p class="msg" id="mlState" role="status"></p>
+      <label class="check" for="mlOn"><input type="checkbox" id="mlOn"><span>Send a confirmation email to the MFD after each enquiry, with a calendar invite when a call slot is chosen</span></label>
+      <h3 style="margin-top:18px">Signature</h3>
+      <div class="grid2">
+        <div class="f"><label for="mlName">Name</label><input class="in" id="mlName" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="mlRole">Designation (optional)</label><input class="in" id="mlRole" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="mlPhone">Phone</label><input class="in" id="mlPhone" maxlength="40" autocomplete="off"></div>
+        <div class="f"><label for="mlReply">Email for replies</label><input class="in" id="mlReply" type="email" maxlength="120" autocomplete="off"></div>
+        <div class="f"><label for="mlWeb">Website</label><input class="in" id="mlWeb" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="mlAddr">Address line (optional)</label><input class="in" id="mlAddr" maxlength="200" autocomplete="off"></div>
+      </div>
+      <h3 style="margin-top:18px">Social media links in the signature</h3>
+      <div class="grid2">
+        <div class="f"><label for="mlLi">LinkedIn</label><input class="in" id="mlLi" type="url" maxlength="200" autocomplete="off"></div>
+        <div class="f"><label for="mlYt">YouTube</label><input class="in" id="mlYt" type="url" maxlength="200" autocomplete="off"></div>
+        <div class="f"><label for="mlIg">Instagram</label><input class="in" id="mlIg" type="url" maxlength="200" autocomplete="off"></div>
+        <div class="f"><label for="mlFb">Facebook</label><input class="in" id="mlFb" type="url" maxlength="200" autocomplete="off"></div>
+      </div>
+      <p class="msg">Leave a link empty to leave it out of the signature.</p>
+      <div class="f" style="margin-top:14px"><label for="mlCopy">Send a copy of every confirmation to (optional)</label><input class="in" id="mlCopy" type="email" maxlength="120" autocomplete="off"><span class="msg">The team mailbox gets the same email and calendar invite as a hidden copy, so the call can be added to the team's calendar.</span></div>
+      <div class="row"><button type="button" class="btn primary" id="mlSave">Save email settings</button><p class="msg" id="mlMsg" role="status"></p></div>
+    </section>
+    <section class="panel" aria-labelledby="mlPrevH" style="margin-top:16px">
+      <h2 id="mlPrevH">Preview and test</h2>
+      <p class="msg">Shown with a sample enquiry and the signature as typed above, saved or not.</p>
+      <div class="grid2">
+        <div class="f"><label for="mlKind">Sample enquiry</label><select class="in" id="mlKind"><option value="slot">With a call slot chosen</option><option value="none">No preference to contact</option></select></div>
+        <div class="f"><label for="mlTo">Send a test email to</label><input class="in" id="mlTo" type="email" maxlength="120" autocomplete="off"></div>
+      </div>
+      <div class="row"><button type="button" class="btn" id="mlPrev">Show preview</button><button type="button" class="btn" id="mlTest">Send test email</button><p class="msg" id="mlTestMsg" role="status"></p></div>
+      <p class="msg" id="mlSubject" hidden></p>
+      <iframe id="mlFrame" title="Preview of the confirmation email" sandbox="" hidden style="width:100%;height:1250px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
+    </section>
+  </div>
+
   <div id="admTasks" hidden>
     <section class="panel" style="margin-top:16px" aria-labelledby="tkH">
       <h2 id="tkH">Add a task</h2>
@@ -618,7 +657,7 @@ table.mini{min-width:560px}
   function normArn(v) { return String(v || "").replace(/\D/g, ""); }
 
   /* ---------- Views ---------- */
-  var SUB_KEYS = ["Home", "Enq", "Lead", "Tasks", "Slots", "Team", "Terms"];
+  var SUB_KEYS = ["Home", "Enq", "Lead", "Tasks", "Slots", "Team", "Terms", "Mail"];
   function showSub(sub) {
     SUB_KEYS.forEach(function (k) {
       $("#adm" + k).hidden = k !== sub;
@@ -630,11 +669,11 @@ table.mini{min-width:560px}
   var ON_ADMIN = /\/admin\/?$/.test(location.pathname);
   $(".tabs").hidden = !ON_ADMIN;   /* the enquiry form shows no buttons in the header; the admin portal shows only its own */
   function route() {
-    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms" };
+    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail" };
     var hsh = location.hash, sub = ON_ADMIN ? map[hsh] || "Home" : null, leadId = ON_ADMIN && hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
     if (leadId) sub = "Lead";
     var admin = !!sub;
-    if (admin && me && me.role !== "Admin" && (sub === "Team" || sub === "Terms")) sub = "Home";
+    if (admin && me && me.role !== "Admin" && (sub === "Team" || sub === "Terms" || sub === "Mail")) sub = "Home";
     $("#viewEnquiry").hidden = admin;
     $("#viewAdmin").hidden = !admin;
     if (sub === "Lead") {
@@ -1023,14 +1062,15 @@ table.mini{min-width:560px}
     if (svc.indexOf("merger") >= 0) doc.merger = { familyArnCount: num("mgFam"), familyArnNos: $$(".mg-arn input").map(function (i) { return i.value.trim(); }).filter(Boolean), platforms: picked("mgPlat"), hasEntity: mgAutoInc ? "No" : $("#svcInc").checked ? "" : (picked("mgEnt")[0] || ""), entityType: (!$("#svcInc").checked && $("#mgEntYes").checked) ? (picked("mgEntType")[0] || "") : "" };
 
     $("#submitBtn").disabled = true; setMsg("#formMsg", "Saving…", "");
-    window.site.submit(doc).then(function () {
+    var shownEmail = emailKept ? $("#mfdEmail").value : d.email;
+    window.site.submit(doc).then(function (res) {
       $("#submitBtn").disabled = false; setMsg("#formMsg", "", "");
       var note = { kind: "ok", text: "" }, bad = false;
       var callLine = doc.contactDate
         ? "Our team will contact you on " + dateLabel(doc.contactDate) + " between " + hourLabel(doc.contactHour) + " and " + hourLabel(doc.contactHour + 1) + " (IST), on your contact number " + shownPhone + "."
         : "Our team will contact you on your contact number " + shownPhone + " at a convenient time.";
       setMsg("#sentMsg", bad ? "Enquiry for " + doc.name + " noted. " + note.text
-        : "Thank you, " + doc.name + ". Your enquiry is submitted. " + callLine + (note.kind === "ok" ? "" : " " + note.text), bad ? "bad" : "ok");
+        : "Thank you, " + doc.name + ". Your enquiry is submitted. " + callLine + (res && res.emailed && shownEmail ? " A confirmation email has been sent to " + shownEmail + "." : "") + (note.kind === "ok" ? "" : " " + note.text), bad ? "bad" : "ok");
       resetForm(); $("#sentMsg").hidden = false;
       $("#enqForm").hidden = true; $("#done").hidden = false;
       $("#viewEnquiry").scrollIntoView({ block: "start" });
@@ -1095,7 +1135,57 @@ table.mini{min-width:560px}
     /* on sign-out, or when the server ends the sign-in, the page is loaded afresh so that no lead stays behind on a shared computer */
     window.site.onSession(function () { if (!window.site.signedIn()) { location.reload(); return; } crmChanged(); });
   }
-  function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); }
+  function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); renderMail(); }
+
+  /* ---------- Admin: confirmation email ---------- */
+  var mailDirty = false, MAIL_FIELDS = { mlName: "signName", mlRole: "signRole", mlPhone: "phone", mlReply: "replyTo", mlWeb: "website", mlAddr: "address", mlCopy: "teamCopy", mlLi: "linkedin", mlYt: "youtube", mlIg: "instagram", mlFb: "facebook" };
+  function mailValues() {
+    var o = { enabled: $("#mlOn").checked };
+    Object.keys(MAIL_FIELDS).forEach(function (id) { o[MAIL_FIELDS[id]] = $("#" + id).value.trim(); });
+    return o;
+  }
+  function renderMail() {
+    var m = window.site.state.mail;
+    if (!m) return;
+    setMsg("#mlState", m.ready ? "Mail service connected. Emails go out from " + m.from + "."
+      : "Mail service not connected yet, so no email is sent. Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in the hosting settings and redeploy. The preview below works already.", m.ready ? "ok" : "bad");
+    if (mailDirty) return;
+    $("#mlOn").checked = m.settings.enabled !== false;
+    Object.keys(MAIL_FIELDS).forEach(function (id) { $("#" + id).value = m.settings[MAIL_FIELDS[id]] || ""; });
+    if (!$("#mlTo").value && me) $("#mlTo").value = m.settings.replyTo || "";
+  }
+  function mailCheck(msgSel) {
+    var v = mailValues(), mailRe = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[A-Za-z]{2,}$/;
+    if (!v.signName) { setMsg(msgSel, "Enter the name for the signature.", "bad"); $("#mlName").focus(); return null; }
+    if (v.replyTo && !mailRe.test(v.replyTo)) { setMsg(msgSel, "The email for replies is not a valid email address.", "bad"); $("#mlReply").focus(); return null; }
+    var badLink = ["mlLi", "mlYt", "mlIg", "mlFb"].filter(function (id) { var u = $("#" + id).value.trim(); return u && !/^https:\/\/\S+\.\S+$/i.test(u); })[0];
+    if (badLink) { setMsg(msgSel, "A social media link must be a full address starting with https://", "bad"); $("#" + badLink).focus(); return null; }
+    if (v.teamCopy && !mailRe.test(v.teamCopy)) { setMsg(msgSel, "The copy address is not a valid email address.", "bad"); $("#mlCopy").focus(); return null; }
+    return v;
+  }
+  $("#admMail").addEventListener("input", function (e) { if (e.target.id !== "mlTo" && e.target.id !== "mlKind") mailDirty = true; });
+  $("#mlSave").addEventListener("click", function () {
+    var v = mailCheck("#mlMsg"), btn = $("#mlSave"); if (!v) return;
+    btn.disabled = true; setMsg("#mlMsg", "Saving…", "");
+    window.site.saveMail(v).then(function () { btn.disabled = false; mailDirty = false; setMsg("#mlMsg", "Email settings saved.", "ok"); renderMail(); },
+      function (e) { btn.disabled = false; setMsg("#mlMsg", e && e.message ? e.message : "Could not save. Try again.", "bad"); });
+  });
+  $("#mlPrev").addEventListener("click", function () {
+    var v = mailCheck("#mlTestMsg"), btn = $("#mlPrev"); if (!v) return;
+    btn.disabled = true; setMsg("#mlTestMsg", "Preparing the preview…", "");
+    window.site.mailPreview(v, $("#mlKind").value === "none").then(function (res) {
+      btn.disabled = false; setMsg("#mlTestMsg", "", "");
+      $("#mlSubject").hidden = false; $("#mlSubject").textContent = "Subject: " + res.subject;
+      var f = $("#mlFrame"); f.hidden = false; f.srcdoc = res.html;
+    }, function (e) { btn.disabled = false; setMsg("#mlTestMsg", e && e.message ? e.message : "Could not prepare the preview.", "bad"); });
+  });
+  $("#mlTest").addEventListener("click", function () {
+    var v = mailCheck("#mlTestMsg"), to = $("#mlTo").value.trim(), btn = $("#mlTest"); if (!v) return;
+    if (!to) { setMsg("#mlTestMsg", "Enter the email address to send the test to.", "bad"); $("#mlTo").focus(); return; }
+    btn.disabled = true; setMsg("#mlTestMsg", "Sending…", "");
+    window.site.mailTest(to, v, $("#mlKind").value === "none").then(function () { btn.disabled = false; setMsg("#mlTestMsg", "Test email sent to " + to + ". Check the inbox, and the spam folder the first time.", "ok"); },
+      function (e) { btn.disabled = false; setMsg("#mlTestMsg", e && e.message ? e.message : "Could not send the test email.", "bad"); });
+  });
 
   /* ---------- Admin: register ---------- */
   function allRows() {
@@ -1844,7 +1934,7 @@ table.mini{min-width:560px}
     document.body.classList.toggle("emp", signed && !isAdmin());
     if (signed) {
       $("#whoText").textContent = "Signed in: " + me.name + " (" + me.role + ")";
-      $("#subTeam").hidden = !isAdmin(); $("#subTerms").hidden = !isAdmin();
+      $("#subTeam").hidden = !isAdmin(); $("#subTerms").hidden = !isAdmin(); $("#subMail").hidden = !isAdmin();
       return;
     }
     var ready = teamReady(), hasAdmin = !!window.site.state.setupDone, setup = !hasAdmin || resetMode;

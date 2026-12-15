@@ -1,10 +1,21 @@
 // Checks the server end to end on a throw-away database.   npm test
 import { rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { SMTPServer } from 'smtp-server';
+import { simpleParser } from 'mailparser';
+
+// a mailbox on this computer that only collects what the site sends
+const inbox = [];
+const mailbox = new SMTPServer({
+  authOptional: true, disabledCommands: ['STARTTLS'],
+  onAuth(auth, session, done) { done(null, { user: auth.username }); },
+  onData(stream, session, done) { simpleParser(stream).then(mail => { inbox.push({ mail, rcpt: session.envelope.rcptTo.map(r => r.address) }); done(); }, done); },
+});
+await new Promise(r => mailbox.listen(2526, '127.0.0.1', r));
 
 const port = 8793, base = 'http://localhost:' + port;
 for (const f of ['check.db', 'check.db-wal', 'check.db-shm']) await rm(f, { force: true });
-const server = spawn(process.execPath, ['tools/local-server.mjs'], { env: { ...process.env, TURSO_DATABASE_URL: 'file:check.db', PORT: String(port), SETUP_KEY: 'key-for-check', SECRET: 'secret-for-check' }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['tools/local-server.mjs'], { env: { ...process.env, TURSO_DATABASE_URL: 'file:check.db', PORT: String(port), SETUP_KEY: 'key-for-check', SECRET: 'secret-for-check', SITE_URL: 'https://enq.example.test', SMTP_HOST: '127.0.0.1', SMTP_PORT: '2526', SMTP_USER: 'info@theexcelist.example', SMTP_PASS: 'x' }, stdio: 'ignore' });
 let failed = 0, passed = 0;
 const check = (name, ok, detail = '') => { if (ok) passed++; else { failed++; console.log('FAILED: ' + name, detail); } };
 const call = async (method, path, body, token) => {
@@ -49,6 +60,23 @@ try {
   cfg = await call('GET', '/api/public/config');
   check('public sees only the count', cfg.booked[date] && cfg.booked[date][hour] === 3 && !JSON.stringify(cfg).includes('Aravali'), JSON.stringify(cfg.booked));
 
+  // ---- confirmation email
+  const first = inbox.find(m => m.rcpt.includes('contact@aravaliwealth.example'));
+  check('enquiry answers that the email went', e1.emailed === true);
+  check('confirmation email reaches the MFD', !!first && first.mail.subject.includes(e1.ref) && first.mail.from.text.includes('The Excelist'), inbox.map(m => m.rcpt).join());
+  check('email shows slot, masked number and reference', !!first && first.mail.html.includes('Your call slot') && first.mail.html.includes('900***0101') && !first.mail.html.includes('9000000101') && first.mail.text.includes(e1.ref));
+  check('email carries the calendar invite', !!first && first.mail.attachments.length === 1 && first.mail.attachments[0].contentType === 'text/calendar' && first.mail.attachments[0].content.toString().includes('DTSTART:' + date.replace(/-/g, '') + 'T' + String(hour - 6).padStart(2, '0') + '3000Z'), first && first.mail.attachments.map(a => a.contentType + a.content.toString()).join());
+  check('email links point to the site and to Google Calendar', !!first && first.mail.html.includes('https://enq.example.test/api/public/calendar?d=' + date) && first.mail.html.includes('https://calendar.google.com/calendar/render?') && first.mail.html.includes('https://enq.example.test/logo.png'));
+  check('replies go to the team mailbox', !!first && first.mail.replyTo && first.mail.replyTo.text === 'info@theexcelist.com');
+  check('no email when the MFD gave none', !inbox.some(m => m.mail.html.includes('Manual MFD')));
+  check('one email for each saved enquiry, none for refused ones', inbox.filter(m => m.rcpt.includes('contact@aravaliwealth.example')).length === 2, inbox.length);
+  check('signature has the company, contact details and social links', !!first && first.mail.html.includes('The Excelist Learning Solutions Private Limited') && first.mail.html.includes('+91 9414428749') && ['https://www.linkedin.com/in/chidrup-jain-21b353276/', 'https://youtube.com/@the.excelist?si=m6ShUbBy6aozCbWR', 'https://www.instagram.com/the.excelist/', 'https://www.facebook.com/profile.php?id=61588519837488'].every(u => first.mail.html.includes(u.replace(/&/g, '&amp;')) && first.mail.text.includes(u)));
+  const ics = await fetch(base + '/api/public/calendar?d=' + date + '&h=' + hour + '&ref=' + e1.ref);
+  const icsText = await ics.text();
+  check('calendar link gives a calendar file', ics.status === 200 && ics.headers.get('content-type').startsWith('text/calendar') && icsText.includes('BEGIN:VEVENT') && icsText.includes('UID:' + e1.ref) && icsText.includes('TRIGGER:-PT15M'), icsText.slice(0, 200));
+  check('calendar link refuses junk', (await fetch(base + '/api/public/calendar?d=tomorrow&h=99')).status === 400);
+  check('email preview needs sign-in', (await call('POST', '/api/mail/preview', {})).status === 401);
+
   // ---- logins
   check('setup needs the key', (await call('POST', '/api/auth/setup', { name: 'Chidrup', pin: '1234', key: 'guess' })).code === 'BAD_KEY');
   const admin = await call('POST', '/api/auth/setup', { name: 'Chidrup', pin: '1234', key: 'key-for-check' });
@@ -64,13 +92,40 @@ try {
   check('no PIN or hash goes to the browser', !/pin|hash/i.test(JSON.stringify(data.staff)));
   check('nothing new, nothing sent', (await call('GET', '/api/sync?v=' + data.v, undefined, A)).same === true);
 
+  check('lead records that the email was sent', lead.mail && lead.mail.status === 'sent' && lead.history.some(h => h.by === 'System' && h.text.includes('Confirmation email sent to contact@aravaliwealth.example, with the calendar invite')), JSON.stringify(lead.mail));
+  check('admin gets the email settings', data.mail && data.mail.ready === true && data.mail.settings.enabled === true && data.mail.from.includes('info@theexcelist.example'), JSON.stringify(data.mail));
+  const prev = await call('POST', '/api/mail/preview', { mail: { signName: 'Chidrup Jain', signRole: 'Founder <b>and</b> Director' }, noSlot: true }, A);
+  check('preview uses the typed signature, safely', prev.ok && prev.html.includes('Chidrup Jain') && prev.html.includes('Founder &lt;b&gt;and&lt;/b&gt; Director') && !prev.html.includes('Your call slot') && prev.html.includes('convenient time'));
+  check('test email needs a valid address', (await call('POST', '/api/mail/test', { to: 'nobody' }, A)).code === 'EMAIL');
+  const before = inbox.length;
+  check('test email is sent', (await call('POST', '/api/mail/test', { to: 'owner@theexcelist.example', mail: { teamCopy: 'team@theexcelist.example' } }, A)).ok && inbox.length === before + 1 && inbox[before].mail.subject.startsWith('[Test] ') && inbox[before].rcpt.join() === 'owner@theexcelist.example', inbox.slice(before).map(m => m.rcpt.join()).join(' / '));
+  check('admin saves email settings', (await call('PUT', '/api/docs/settings/mail', { enabled: true, signName: 'Chidrup Jain', signRole: 'Founder and Director', teamCopy: 'team@theexcelist.example', replyTo: 'not-an-email', instagram: '', facebook: 'javascript:alert(1)' }, A)).ok);
+  data = await call('GET', '/api/sync', undefined, A);
+  check('saved settings come back cleaned', data.mail.settings.instagram === '' && data.mail.settings.facebook.startsWith('https://www.facebook.com/') && data.mail.settings.signName === 'Chidrup Jain' && data.mail.settings.teamCopy === 'team@theexcelist.example' && data.mail.settings.replyTo === 'info@theexcelist.com' && data.mail.settings.phone === '+91 9414428749', JSON.stringify(data.mail.settings));
+  const n1 = inbox.length;
+  const e5 = await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Copy Tester', phone: '9811122233', email: 'copy@tester.example', city: 'Jaipur', svc: ['inc'], inc: { type: ['LLP'] }, message: '', consent: { given: true } });
+  check('an emptied social link is left out', inbox.length === n1 + 1 && !inbox[n1].mail.html.includes('Instagram') && inbox[n1].mail.html.includes('LinkedIn'));
+  check('team mailbox gets a hidden copy, new signature used, no invite without a slot', e5.emailed === true && inbox.length === n1 + 1 && inbox[n1].rcpt.sort().join() === 'copy@tester.example,team@theexcelist.example' && inbox[n1].mail.html.includes('Founder and Director') && inbox[n1].mail.attachments.length === 0 && !/team@/.test(inbox[n1].mail.headerLines.map(h => h.line).join('\n')), JSON.stringify(inbox[n1] && inbox[n1].rcpt));
+  await call('PUT', '/api/docs/settings/mail', { enabled: false }, A);
+  const n2 = inbox.length;
+  const e6 = await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Off Tester', phone: '9811122233', email: 'off@tester.example', svc: [], message: 'x', consent: { given: true } });
+  check('switched off: enquiry saved, no email', e6.ok && e6.emailed === false && inbox.length === n2);
+  await call('PUT', '/api/docs/settings/mail', { enabled: true }, A);
+  const sent = [];
+  for (let i = 0; i < 4; i++) sent.push((await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Flood Tester', phone: '9811122233', email: 'Flood@tester.example', svc: [], message: 'x', consent: { given: true } })).emailed);
+  check('at most three emails a day to one address', sent.join() === 'true,true,true,false', sent.join());
+  data = await call('GET', '/api/sync', undefined, A);
+  check('a held-back email is noted on the lead', data.enquiries.filter(r => r.data.name === 'Flood Tester' && r.data.mail && r.data.mail.status === 'failed' && /already sent/.test(r.data.mail.error)).length === 1);
+
   check('admin adds an employee', (await call('PUT', '/api/docs/staff/semp1', { id: 'semp1', name: 'Bhavit', role: 'Employee', active: true, pin: '4321' }, A)).ok);
   check('same name twice refused', (await call('PUT', '/api/docs/staff/semp2', { id: 'semp2', name: ' bhavit ', role: 'Employee', pin: '4321' }, A)).code === 'EXISTS');
   check('wrong PIN', (await call('POST', '/api/auth/login', { name: 'Bhavit', pin: '0000' })).code === 'WRONG');
   const emp = await call('POST', '/api/auth/login', { name: 'bhavit', pin: '4321' });
   check('employee signs in', emp.ok);
   const E = emp.token;
-  check('employee sees all leads', (await call('GET', '/api/sync', undefined, E)).enquiries.length === 3);
+  const empData = await call('GET', '/api/sync', undefined, E);
+  check('employee sees all leads, but not the email settings', empData.enquiries.length === 9 && empData.mail === undefined);
+  check('employee cannot change email settings or send tests', (await call('PUT', '/api/docs/settings/mail', { enabled: false }, E)).status === 403 && (await call('POST', '/api/mail/test', { to: 'a@b.example' }, E)).status === 403);
   check('employee updates a lead', (await call('PATCH', '/api/docs/enquiries/' + e1.ref, { status: 'Contacted', ownerId: 'semp1', assignedTo: 'Bhavit' }, E)).ok);
   check('employee adds a task', (await call('PUT', '/api/docs/tasks/t1', { id: 't1', title: 'Call back', status: 'Open' }, E)).ok);
   check('employee cannot delete a lead', (await call('DELETE', '/api/docs/enquiries/' + e1.ref, undefined, E)).status === 403);
@@ -110,7 +165,7 @@ try {
   check('admin PIN reset with the setup key', reset.ok && (await call('GET', '/api/sync', undefined, A)).status === 401 && (await call('POST', '/api/auth/login', { name: 'Chidrup', pin: '7777' })).ok);
   check('admin deletes a lead', (await call('DELETE', '/api/docs/enquiries/' + e1.ref, undefined, reset.token)).ok && (await call('GET', '/api/sync', undefined, reset.token)).enquiries.every(r => r.id !== e1.ref));
 } catch (err) { failed++; console.log('STOPPED:', err); }
-server.kill();
+server.kill(); mailbox.close();
 for (const f of ['check.db', 'check.db-wal', 'check.db-shm']) await rm(f, { force: true });
 console.log(`${passed} checks passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
