@@ -137,6 +137,8 @@
     setup: function (name, pin, key) { return api("POST", "/api/auth/setup", { name: name, pin: pin, key: key }).then(opened); },
     login: function (name, pin) { return api("POST", "/api/auth/login", { name: name, pin: pin }).then(opened); },
     logout: dropSession,
+    // a team member adds a lead by hand, with the same details as the enquiry form
+    addLead: function (doc) { return api("POST", "/api/leads/add", doc).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); }); },
     // a team member changes the call time of a lead; the server checks the slot and emails the MFD
     staffReschedule: function (ref, date, hour, email, note) {
       return api("POST", "/api/leads/reschedule", { ref: ref, contactDate: date, contactHour: hour, email: !!email, note: note || "" }).then(function (d) { return sync(true).then(function () { return d; }, function () { return d; }); });

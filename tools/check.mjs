@@ -206,6 +206,23 @@ try {
   const fprev = await call('POST', '/api/mail/preview', { followUp: true }, A);
   check('preview of the follow-up email', fprev.ok && fprev.subject.startsWith('Next follow-up on ') && fprev.html.includes('Thank you for your time'));
 
+  // ---- a team member adds a lead by hand
+  const hand = { source: 'manual', arn: '', name: 'Phone Caller', phone: '98290 12345', email: 'caller@tester.example', city: 'Kota', svc: ['ddq'], ddq: { aum: 40 }, message: 'Called the office', consent: { given: true, updates: false }, contactDate: date, contactHour: cfg.settings.hours[6], status: 'Converted', ownerId: 'someone-else' };
+  check('adding a lead needs sign-in', (await call('POST', '/api/leads/add', hand)).status === 401);
+  check('same rules as the form: consent and a valid mobile are needed', (await call('POST', '/api/leads/add', { ...hand, consent: { given: false } }, E)).code === 'CONSENT' && (await call('POST', '/api/leads/add', { ...hand, phone: '123' }, E)).code === 'PHONE' && (await call('POST', '/api/leads/add', { ...hand, contactDate: '2020-01-01' }, E)).code === 'SLOT_CLOSED');
+  nM = inbox.length;
+  const added = await call('POST', '/api/leads/add', hand, E);
+  check('employee adds a lead; the MFD gets the confirmation', added.ok && /^TELS-[A-Z2-9]{5}$/.test(added.ref) && added.emailed === true && inbox.length === nM + 1 && inbox[nM].mail.subject === 'Enquiry received: Phone Caller (' + added.ref + ')' && inbox[nM].mail.html.includes('>Bhavit Sharma</p>'), JSON.stringify(added));
+  data = await call('GET', '/api/sync', undefined, A);
+  const hl = data.enquiries.find(r => r.id === added.ref).data;
+  check('the lead records who added it, belongs to that person, and who noted the consent', hl.addedBy === 'Bhavit' && hl.ownerId === 'semp1' && hl.assignedTo === 'Bhavit' && hl.status === 'New' && hl.consent.given === true && hl.consent.recordedBy === 'Bhavit' && hl.consent.terms.length > 0 && hl.phone === '9829012345' && hl.ddq.aum === 40 && hl.contactHour === cfg.settings.hours[6], JSON.stringify({ a: hl.addedBy, o: hl.ownerId, s: hl.status, c: hl.consent.recordedBy }));
+  check('it holds its call slot like any enquiry', (await call('GET', '/api/public/config')).booked[date][cfg.settings.hours[6]] === 1);
+  const viaArn = await call('POST', '/api/public/arn', { arn: '900102' });
+  const added2 = await call('POST', '/api/leads/add', { source: 'amfi', arn: '900102', name: viaArn.name, city: viaArn.city, phone: '', email: '', phoneFromAmfi: true, emailFromAmfi: true, lookupToken: viaArn.token, svc: [], message: 'Walk-in', consent: { given: true }, sendEmail: false }, A);
+  data = await call('GET', '/api/sync', undefined, A);
+  const hl2 = data.enquiries.find(r => r.id === added2.ref).data;
+  check('admin adds a lead from the ARN lookup, without email when unticked', added2.ok && added2.emailed === false && /as chosen/.test(added2.mailNote) && hl2.phone === '9000000102' && hl2.detailsSource === 'AMFI data, confirmed' && hl2.addedBy === 'Chidrup' && !(hl2.history || []).length, JSON.stringify(added2));
+
   // ---- slots follow the lead
   await call('PATCH', '/api/docs/enquiries/' + e1.ref, { status: 'Closed' }, A);
   cfg = await call('GET', '/api/public/config');

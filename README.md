@@ -19,6 +19,10 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 | Database | `src/db.js` | Turso (libSQL). Tables are created by themselves on first use. All table names start with `ef_` |
 | Hosting | `vercel.json`, `api/index.js` | Vercel, Mumbai region |
 
+## Adding a lead by hand
+
+In the admin portal, Leads > "Add lead" opens the same form the MFD fills on the enquiry page (ARN lookup, MFD details, services, enquiry box, preferred day and time, consent), for an enquiry that came by phone, in person or by message. Admins and employees can both use it. The lead is saved with the same checks as the public form, records who added it and who noted the MFD's consent, and belongs to the person who added it. A tick box decides whether the confirmation email goes to the MFD; it carries that person's signature.
+
 ## What a visitor can and cannot get
 
 - A visitor gets only: slot settings, consent terms, how many calls each slot holds, and for an ARN the name, city and the **masked** contact number and email from AMFI.

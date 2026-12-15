@@ -11,6 +11,7 @@
 //   POST /api/auth/setup       creates the first admin login, or resets an admin PIN (needs SETUP_KEY)
 //   POST /api/auth/login       name + PIN
 //   GET  /api/sync             all leads, tasks, team and settings
+//   POST /api/leads/add        a team member adds a lead by hand, with the same details as the enquiry form
 //   POST /api/leads/reschedule a team member changes the day or time of a lead's call
 //   POST /api/mail/preview | /api/mail/test   the emails with a sample enquiry (admin)
 //   PUT  /api/me/signature     a team member's own email signature;  POST /api/me/signature/preview shows it on a sample email
@@ -73,6 +74,7 @@ export default {
       if (m === 'GET' && path === '/api/public/calendar') return await publicCalendar(env, url);
       if (m === 'GET' && path === '/api/public/booking') return json(await publicBooking(env, request, url));
       if (m === 'POST' && path === '/api/public/reschedule') return json(await publicReschedule(env, request, await body(request)));
+      if (m === 'POST' && path === '/api/leads/add') return json(await saveEnquiry(env, request, await body(request), await staffOf(env, request)));
       if (m === 'POST' && path === '/api/leads/reschedule') return json(await staffReschedule(env, request, await staffOf(env, request), await body(request)));
       if (m === 'POST' && (path === '/api/mail/preview' || path === '/api/mail/test')) return json(await mailSample(env, request, await staffOf(env, request), await body(request), path.endsWith('/test')));
       if (m === 'POST' && path === '/api/auth/setup') return json(await authSetup(env, request, await body(request)));
@@ -305,8 +307,13 @@ async function slotMustBeOpen(env, settings, date, hour, ownRef) {
   if (Number(held.n) >= settings.perSlot) throw new Fail('SLOT_FULL', 'That slot has just filled. Choose another slot.', 409);
 }
 
-async function publicEnquiry(env, request, b) {
-  await limit(env, 'enquiry', visitor(env, request), 80, 600);
+const publicEnquiry = (env, request, b) => saveEnquiry(env, request, b, null);
+
+// Checks and saves an enquiry. It comes from the public form ("by" is null), or from a team member who adds a lead by hand in the
+// admin portal with the same form; the same rules apply to both. A lead added by a team member records who added it and who noted
+// the MFD's consent, belongs to that person, and its confirmation email carries that person's signature.
+async function saveEnquiry(env, request, b, by) {
+  if (!by) await limit(env, 'enquiry', visitor(env, request), 80, 600);
   const arn = cleanArn(b.arn), manual = b.source === 'manual';
   const name = str(b.name, 120), city = str(b.city, 80);
   if (!name) throw new Fail('NAME', 'Enter the name.');
@@ -327,7 +334,7 @@ async function publicEnquiry(env, request, b) {
   const svc = SERVICES.filter(s => Array.isArray(b.svc) && b.svc.includes(s));
   const message = String(b.message ?? '').trim().slice(0, 4000);
   if (!svc.length && !message) throw new Fail('EMPTY', 'Choose at least one service, or write your enquiry in the enquiry box.');
-  if (!(b.consent && b.consent.given === true)) throw new Fail('CONSENT', 'Tick the consent box so that our team may contact you.');
+  if (!(b.consent && b.consent.given === true)) throw new Fail('CONSENT', by ? 'Tick the box to confirm that the MFD has agreed to be contacted.' : 'Tick the consent box so that our team may contact you.');
 
   const settings = await readSettings(env);
   let contactDate = '', contactHour = null;
@@ -342,9 +349,13 @@ async function publicEnquiry(env, request, b) {
     ref: '', createdAt: now, updatedAt: now, arn, name, phone, email, city,
     detailsSource: manual ? 'Manual entry' : edited || !b.phoneFromAmfi ? 'AMFI data, edited by MFD' : 'AMFI data, confirmed',
     svc, message, contactDate, contactHour,
-    consent: { given: true, at: now, updates: !!b.consent.updates, termsVersion: settings.termsVersion, terms: settings.terms.slice(), withdrawnAt: '' },
+    consent: { given: true, at: now, updates: !!b.consent.updates, termsVersion: settings.termsVersion, terms: settings.terms.slice(), withdrawnAt: '', ...(by ? { recordedBy: by.name } : {}) },
     status: 'New', assignedTo: '', followUp: '', adminNotes: '',
   };
+  if (by) {
+    Object.assign(doc, { addedBy: by.name, ownerId: by.id, assignedTo: by.name });
+    if (!manual) doc.detailsSource = edited || !b.phoneFromAmfi ? 'AMFI data, edited by the team' : 'AMFI data, confirmed';
+  }
   for (const s of svc) if (b[s] && typeof b[s] === 'object' && !Array.isArray(b[s])) doc[s] = tidy(b[s]);
 
   for (let attempt = 0; ; attempt++) {
@@ -360,7 +371,9 @@ async function publicEnquiry(env, request, b) {
     }
   }
   configCache.at = 0;
-  return { ok: true, ref: doc.ref, emailed: (await emailLead(env, request, doc, {})).sent };
+  if (!by) return { ok: true, ref: doc.ref, emailed: (await emailLead(env, request, doc, {})).sent };
+  const mail = b.sendEmail === false ? { sent: false, note: 'No email was sent, as chosen.' } : await emailLead(env, request, doc, {}, by);
+  return { ok: true, ref: doc.ref, emailed: mail.sent, mailNote: mail.note };
 }
 
 /* ------------------------------------------------------------------ confirmation email */

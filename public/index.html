@@ -489,6 +489,7 @@ table.mini{min-width:560px}
     <div class="f"><label for="fContact">Preferred contact</label><select class="in" id="fContact"><option value="">All</option><option value="date">Date and time chosen</option><option value="none">No preference</option></select></div>
     <div class="f"><label for="fContactDate">Preferred date</label><input class="in" id="fContactDate" type="date"></div>
     <div class="f"><label for="fOwner">Owner</label><select class="in" id="fOwner"></select></div>
+    <a class="btn primary" id="addLeadBtn" href="#add-lead" style="text-decoration:none;display:inline-flex;align-items:center">Add lead</a>
     <button type="button" class="btn" id="csvBtn">Copy list as CSV</button>
     <button type="button" class="btn" id="xlsxBtn" hidden>Export to Excel (.xlsx)</button>
     <p class="msg" id="xlsxMsg" role="status" style="flex:1 1 100%;min-height:0"></p>
@@ -511,6 +512,15 @@ table.mini{min-width:560px}
     <span>Leads are visible only to people signed in with a team login. Slot settings, consent terms and logins can be changed by admins.</span>
     <span class="row adm-only"><span class="msg" id="sampleMsg"></span><button type="button" class="btn" id="loadSamples">Load sample data</button><button type="button" class="btn danger" id="clearSamples" hidden>Remove sample entries</button></span>
   </div>
+  </div>
+
+  <div id="admAdd" hidden>
+    <section class="panel" aria-labelledby="addH" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between"><h2 id="addH">Add a lead</h2><a class="btn" href="#leads" style="text-decoration:none;color:var(--ink)">← Back to lead desk</a></div>
+      <p class="msg">For an enquiry that reached you by phone, in person or by message. It is the same form the MFD fills on the enquiry page. The lead is saved in your name, as its owner.</p>
+      <p class="sent" id="addNote" role="status" hidden></p>
+      <div class="form-wrap" id="addFormHost" style="margin:0 auto"></div>
+    </section>
   </div>
 
   <div id="admLead" hidden>
@@ -698,12 +708,12 @@ table.mini{min-width:560px}
   function normArn(v) { return String(v || "").replace(/\D/g, ""); }
 
   /* ---------- Views ---------- */
-  var SUB_KEYS = ["Home", "Enq", "Lead", "Tasks", "Slots", "Team", "Terms", "Mail", "Sign"];
+  var SUB_KEYS = ["Home", "Enq", "Lead", "Add", "Tasks", "Slots", "Team", "Terms", "Mail", "Sign"];
   function showSub(sub) {
     SUB_KEYS.forEach(function (k) {
       $("#adm" + k).hidden = k !== sub;
       var tab = $("#sub" + k); if (!tab) return;
-      if (k === sub || (k === "Enq" && sub === "Lead")) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
+      if (k === sub || (k === "Enq" && (sub === "Lead" || sub === "Add"))) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
     });
     /* Team, Email, Consent terms and My signature sit together under the one menu "Setting" */
     var inSet = SET_KEYS.indexOf(sub) >= 0;
@@ -717,7 +727,7 @@ table.mini{min-width:560px}
   var ON_RESCHED = /\/reschedule\/?$/.test(location.pathname), rs = null;
   $(".tabs").hidden = !ON_ADMIN;   /* the enquiry form shows no buttons in the header; the admin portal shows only its own */
   function route() {
-    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail", "#signature": "Sign" };
+    var map = { "#admin": "Home", "#leads": "Enq", "#tasks": "Tasks", "#slots": "Slots", "#team": "Team", "#terms": "Terms", "#email": "Mail", "#signature": "Sign", "#add-lead": "Add" };
     var hsh = location.hash, sub = ON_ADMIN ? map[hsh] || "Home" : null, leadId = ON_ADMIN && hsh.indexOf("#lead-") === 0 ? hsh.slice(6) : "";
     if (leadId) sub = "Lead";
     if (ON_ADMIN && hsh === "#settings") sub = me && me.role !== "Admin" ? "Sign" : "Team";   /* "Setting" opens on its first section */
@@ -888,7 +898,7 @@ table.mini{min-width:560px}
     if (!arn && st.source !== "manual") { setMsg("#arnMsg", "Enter the ARN number and tap Fetch details, or choose Enter details manually below.", "bad"); $("#arn").focus(); return; }
     if (!st.source) { setMsg("#detMsg", "Fetch the details for this ARN, or choose Enter details manually.", "bad"); $("#fetchBtn").focus(); return; }
     if (!confirmDetails()) return;
-    showSec(2); $("#viewEnquiry").scrollIntoView({ block: "start" });
+    showSec(2); formTop().scrollIntoView({ block: "start" });
   }
 
   $("#fetchBtn").addEventListener("click", doFetch);
@@ -899,7 +909,7 @@ table.mini{min-width:560px}
   });
   $("#manualBtn").addEventListener("click", function () { startManual(); setMsg("#arnMsg", "", ""); setMsg("#detMsg", "Fill in the details, then confirm. The ARN number is optional when you enter details manually.", ""); $("#mfdName").focus(); });
   $("#nextBtn").addEventListener("click", goNext);
-  $("#backBtn").addEventListener("click", function () { showSec(1); $("#viewEnquiry").scrollIntoView({ block: "start" }); });
+  $("#backBtn").addEventListener("click", function () { showSec(1); formTop().scrollIntoView({ block: "start" }); });
   [["chgPhone", "mfdPhone"], ["chgEmail", "mfdEmail"]].forEach(function (p) {
     $("#" + p[0]).addEventListener("click", function () {
       setMask(p[1], false); $("#" + p[1]).value = ""; $("#" + p[1]).focus();
@@ -1066,18 +1076,19 @@ table.mini{min-width:560px}
     cal.view = null; cal.pick = false; cal.sel = ""; cal.hour = null; cal.none = false; renderCal();
     showSec(1);
   }
-  $("#clearBtn").addEventListener("click", function () { resetForm(); $("#viewEnquiry").scrollIntoView({ block: "start" }); $("#arn").focus(); });
+  $("#clearBtn").addEventListener("click", function () { resetForm(); formTop().scrollIntoView({ block: "start" }); $("#arn").focus(); });
   $("#arn").addEventListener("input", function () { $("#sentMsg").hidden = true; });
   $("#navEnquiry").addEventListener("click", function () {
     if ($("#done").hidden) return;
     $("#done").hidden = true; $("#sentMsg").hidden = true; $("#enqForm").hidden = false;
   });
 
+  function formTop() { return ON_ADMIN ? $("#admAdd") : $("#viewEnquiry"); }
   $("#enqForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var arn = normArn($("#arn").value);
     if ((!arn && st.source !== "manual") || !st.source || !st.confirmed) {
-      showSec(1); $("#viewEnquiry").scrollIntoView({ block: "start" });
+      showSec(1); formTop().scrollIntoView({ block: "start" });
       setMsg("#detMsg", "Complete the ARN number and MFD details, then confirm.", "bad"); return;
     }
     var svc = [];
@@ -1089,7 +1100,7 @@ table.mini{min-width:560px}
     if ($("#svcInc").checked && !picked("incType").length) { setMsg("#formMsg", "Choose the type of entity under Incorporation of Corporate.", "bad"); $("#incPvt").focus(); return; }
     if (cal.sel && cal.hour === null) { setMsg("#formMsg", "Choose a one-hour slot for " + dateLabel(cal.sel) + ", or tap No preference.", "bad"); $("#slotBox").scrollIntoView({ block: "center" }); return; }
     if (cal.sel && slotState(cal.sel, cal.hour) !== "open") { cal.hour = null; renderCal(); setMsg("#formMsg", "That slot has just filled. Choose another slot.", "bad"); return; }
-    if (!$("#consentMain").checked) { setMsg("#formMsg", "Tick the consent box so that our team may contact you.", "bad"); $("#consentMain").focus(); return; }
+    if (!$("#consentMain").checked) { setMsg("#formMsg", ON_ADMIN ? "Tick the box to confirm that the MFD has agreed to be contacted." : "Tick the consent box so that our team may contact you.", "bad"); $("#consentMain").focus(); return; }
 
     var d = detailValues();
     var phoneKept = isMasked("mfdPhone"), emailKept = isMasked("mfdEmail");
@@ -1114,8 +1125,18 @@ table.mini{min-width:560px}
 
     $("#submitBtn").disabled = true; setMsg("#formMsg", "Saving…", "");
     var shownEmail = emailKept ? $("#mfdEmail").value : d.email;
-    window.site.submit(doc).then(function (res) {
+    if (ON_ADMIN) doc.sendEmail = $("#addMail").checked;
+    (ON_ADMIN ? window.site.addLead(doc) : window.site.submit(doc)).then(function (res) {
       $("#submitBtn").disabled = false; setMsg("#formMsg", "", "");
+      if (ON_ADMIN) {
+        /* a team member added the lead: say so, offer to open it, and leave an empty form for the next one */
+        var added = $("#addNote"), link = document.createElement("a");
+        added.textContent = "Lead " + res.ref + " added for " + doc.name + "." + (res.mailNote ? " " + res.mailNote : "") + " ";
+        link.href = "#lead-" + res.ref; link.textContent = "Open this lead";
+        added.appendChild(link); added.dataset.kind = "ok"; added.hidden = false;
+        resetForm(); refreshAll(); formTop().scrollIntoView({ block: "start" });
+        return;
+      }
       var note = { kind: "ok", text: "" }, bad = false;
       var callLine = doc.contactDate
         ? "Our team will contact you on " + dateLabel(doc.contactDate) + " between " + hourLabel(doc.contactHour) + " and " + hourLabel(doc.contactHour + 1) + " (IST), on your contact number " + shownPhone + "."
@@ -1124,13 +1145,13 @@ table.mini{min-width:560px}
         : "Thank you, " + doc.name + ". Your enquiry is submitted. " + callLine + (res && res.emailed && shownEmail ? " A confirmation email has been sent to " + shownEmail + "." : "") + (note.kind === "ok" ? "" : " " + note.text), bad ? "bad" : "ok");
       resetForm(); $("#sentMsg").hidden = false;
       $("#enqForm").hidden = true; $("#done").hidden = false;
-      $("#viewEnquiry").scrollIntoView({ block: "start" });
+      formTop().scrollIntoView({ block: "start" });
     }, function (e) {
       /* nothing was saved: the form stays as filled, so the MFD can correct it or try again */
       $("#submitBtn").disabled = false;
       var code = e && e.code;
       if (code === "SLOT_FULL" || code === "SLOT_CLOSED") { cal.hour = null; window.site.refreshPublic().then(renderCal, renderCal); $("#slotBox").scrollIntoView({ block: "center" }); }
-      if (code === "LOOKUP_EXPIRED" || code === "PHONE" || code === "EMAIL" || code === "NAME" || code === "BAD_ARN") { st.confirmed = false; showSec(1); setMsg("#detMsg", e.message, "bad"); $("#viewEnquiry").scrollIntoView({ block: "start" }); }
+      if (code === "LOOKUP_EXPIRED" || code === "PHONE" || code === "EMAIL" || code === "NAME" || code === "BAD_ARN") { st.confirmed = false; showSec(1); setMsg("#detMsg", e.message, "bad"); formTop().scrollIntoView({ block: "start" }); }
       setMsg("#formMsg", e && e.message ? e.message : "Your enquiry could not be sent. Check your internet and try again.", "bad");
     });
   });
@@ -1187,6 +1208,19 @@ table.mini{min-width:560px}
     window.site.onSession(function () { if (!window.site.signedIn()) { location.reload(); return; } crmChanged(); });
   }
   function refreshAll() { renderGate(); renderAdmin(); renderCal(); renderSchedule(); renderCrm(); renderMail(); renderSign(); }
+
+  /* ---------- Add a lead by hand: the enquiry form itself, inside the admin portal ---------- */
+  if (ON_ADMIN) {
+    $("#addFormHost").appendChild($("#enqForm"));
+    $("#submitBtn").textContent = "Add lead"; $("#clearBtn").textContent = "Clear form";
+    $("#consentMain").parentNode.querySelector("span").textContent = "The MFD has heard these terms and agrees that The Excelist and its team may contact them about this enquiry.";
+    $("#consentUpdates").parentNode.querySelector("span").textContent = "Optional: the MFD also wants training and compliance updates from The Excelist.";
+    var mailRow = document.createElement("label");
+    mailRow.className = "check"; mailRow.setAttribute("for", "addMail"); mailRow.style.marginBottom = "12px";
+    mailRow.innerHTML = '<input type="checkbox" id="addMail" checked><span>Email the confirmation to the MFD, when an email address is given</span>';
+    $("#formMsg").parentNode.insertBefore(mailRow, $("#formMsg"));
+    $("#enqForm").addEventListener("input", function () { $("#addNote").hidden = true; });
+  }
 
   /* ---------- Each team member's own email signature ---------- */
   var signDirty = false, signFor = "";
@@ -1425,10 +1459,10 @@ table.mini{min-width:560px}
   var trailFilter = "", actTab = "call";
   function trailOf(r) {
     var ev = [], cs = r.consent || {}, by = function (n) { return n ? "By " + n : ""; };
-    ev.push({ t: stamp(r.createdAt), kind: "Enquiry", title: "Enquiry received from the stall form",
+    ev.push({ t: stamp(r.createdAt), kind: "Enquiry", title: r.addedBy ? "Lead added by " + r.addedBy + " in the admin portal" : "Enquiry received from the stall form",
       lines: [(Array.isArray(r.svc) && r.svc.length ? "Services: " + r.svc.map(function (k) { return SVC[k] || k; }).join(", ") : "No service ticked, enquiry only"),
         "Preferred contact: " + (contactLabel(r) ? contactLabel(r) + " IST" : "No preference"), r.message ? "Enquiry box: " + r.message : ""], meta: [r.detailsSource] });
-    if (cs.given) ev.push({ t: stamp(cs.at) + 1, kind: "Consent", title: "Consent to contact given", lines: [], meta: [cs.termsVersion ? "Terms version " + cs.termsVersion : "", cs.updates ? "Also agreed to training and compliance updates" : ""] });
+    if (cs.given) ev.push({ t: stamp(cs.at) + 1, kind: "Consent", title: cs.recordedBy ? "Consent to contact given by the MFD, noted by " + cs.recordedBy : "Consent to contact given", lines: [], meta: [cs.termsVersion ? "Terms version " + cs.termsVersion : "", cs.updates ? "Also agreed to training and compliance updates" : ""] });
     if (cs.withdrawnAt) ev.push({ t: stamp(cs.withdrawnAt), kind: "Consent", title: "Consent withdrawn: do not contact", lines: [], meta: [by(cs.withdrawnBy)] });
     if (r.adminNotes) ev.push({ t: stamp(r.createdAt) + 2, kind: "Note", title: "Earlier summary note", lines: [r.adminNotes], meta: [] });
     callsOf(r).forEach(function (c) {
@@ -1489,7 +1523,7 @@ table.mini{min-width:560px}
       ["Next follow-up", r.followUp ? dateLabel(r.followUp) : "Not set"],
       ["Open tasks", String(leadTasks.filter(function (t) { return t.status !== "Done"; }).length)],
       ["Received", when(r.createdAt)]]) + "</section>";
-    h += '<section class="lcard"><h3>Enquiry details</h3>' + kv([["ARN", arnText(r)], ["Name", r.name], ["City", r.city], ["Details", r.detailsSource]]);
+    h += '<section class="lcard"><h3>Enquiry details</h3>' + kv([["ARN", arnText(r)], ["Name", r.name], ["City", r.city], ["Details", r.detailsSource], ["Added by", r.addedBy]]);
     if (has(r, "ddq")) {
       var a = r.ddq || {};
       h += "<h4>AMFI DDQ &amp; Compliance</h4>" + kv([["AUM (₹ crore, approx)", a.aum], ["No. of clients (approx.)", a.clients], ["Any sub-brokers", a.subBroker], ["No. of sub-brokers", a.subBrokers], ["Employees", a.employees], ["Platform", a.platforms], ["Back office software", a.backOffice], ["Any family ARN", a.familyArn], ["Family ARN numbers", a.familyArnNos], ["Risk profiling", a.riskProfiling], ["Any other", a.other]]);
