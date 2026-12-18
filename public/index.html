@@ -9,6 +9,11 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#FFFFFF">
+<script>
+/* Light or dark mode: the choice made with the switch in the header is kept on this device; without a choice the device's own setting is followed. */
+try { var savedTheme = window.localStorage.getItem("excelistTheme"); if (savedTheme === "dark" || savedTheme === "light") document.documentElement.setAttribute("data-theme", savedTheme); } catch (e) { /* follow the device */ }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +48,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;flex-direction:column}
 .logo{display:block;height:46px;width:auto;max-width:100%;box-sizing:content-box;background:#fff;padding:var(--logo-pad);border-radius:8px}
 .tabs{display:flex;gap:6px;background:var(--tab-bg);padding:4px;border-radius:10px}
+.band-right{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.themebtn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--band-ink);font:600 14px var(--body);cursor:pointer}
+.themebtn:hover{background:var(--tab-bg)}
+.themebtn svg{width:18px;height:18px;flex:none}
+@media (max-width:520px){.themebtn{padding:9px}.themebtn span{display:none}}
 .tabs a{color:var(--band-ink);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:7px;font-size:15px}
 .tabs a[aria-current="page"]{background:var(--tab-on-bg);color:var(--tab-on-ink)}
 .store{max-width:1200px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
@@ -52,10 +62,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 <header class="band">
   <div class="band-in">
     <div class="brand"><img class="logo" src="/logo.png" width="906" height="180" alt="The Excelist: Educate, Elevate, Excel"></div>
-    <nav class="tabs" aria-label="Views">
-      <a href="#enquiry" id="navEnquiry" aria-current="page" hidden>Enquiry form</a>
-      <a href="#admin" id="navAdmin" hidden>Admin portal</a>
-    </nav>
+    <div class="band-right">
+      <nav class="tabs" aria-label="Views">
+        <a href="#enquiry" id="navEnquiry" aria-current="page" hidden>Enquiry form</a>
+        <a href="#admin" id="navAdmin" hidden>Admin portal</a>
+      </nav>
+      <button type="button" class="themebtn" id="themeBtn" aria-label="Switch to dark mode">
+        <svg id="themeMoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg id="themeSun" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="themeText">Dark mode</span>
+      </button>
+    </div>
   </div>
 </header>
 <div class="store" id="storeBar" role="status" data-state="live" hidden></div>
@@ -735,6 +752,28 @@ table.mini{min-width:560px}
     if (inSet) $("#subSet").setAttribute("aria-current", "page"); else $("#subSet").removeAttribute("aria-current");
   }
   var SET_KEYS = ["Team", "Mail", "Terms", "Sign", "Pin"];
+  /* ---------- Light and dark mode switch (every page: the form, the reschedule page and the admin portal) ---------- */
+  var darkPref = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function themeNow() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return t === "dark" || t === "light" ? t : (darkPref && darkPref.matches ? "dark" : "light");
+  }
+  function paintTheme() {
+    var dark = themeNow() === "dark";
+    $("#themeText").textContent = dark ? "Light mode" : "Dark mode";
+    $("#themeBtn").setAttribute("aria-label", "Switch to " + (dark ? "light" : "dark") + " mode");
+    $("#themeSun").toggleAttribute("hidden", !dark); $("#themeMoon").toggleAttribute("hidden", dark);
+    var bar = document.querySelector('meta[name="theme-color"]'); if (bar) bar.setAttribute("content", dark ? "#0A2E66" : "#FFFFFF");
+  }
+  $("#themeBtn").addEventListener("click", function () {
+    var next = themeNow() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { window.localStorage.setItem("excelistTheme", next); } catch (e) { /* the choice lasts for this visit only */ }
+    paintTheme();
+  });
+  if (darkPref && darkPref.addEventListener) darkPref.addEventListener("change", paintTheme);
+  paintTheme();
+
   /* The admin portal opens only at the address /admin. At the enquiry form's address it is never shown, whatever is typed after the #. */
   var ON_ADMIN = /\/admin\/?$/.test(location.pathname);
   /* The address /reschedule is the MFD's own link from the confirmation email, to change the day or time of the call. */
