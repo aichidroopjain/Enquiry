@@ -9,7 +9,7 @@ import nodemailer from 'nodemailer';
 export const COMPANY = 'The Excelist Learning Solutions Private Limited';
 const NAVY = '#004AAD', SKY = '#51ADE5', GOLD = '#F59E0B', INK = '#14233D', MUTED = '#5B6B84', LINE = '#DCE4F0', WASH = '#F4F7FC';
 const FONT = "Arial, 'Helvetica Neue', Helvetica, sans-serif";
-const SERVICE_NAMES = { ddq: 'AMFI DDQ & Compliance', inc: 'Incorporation of Corporate', merger: 'Merger or Shifting of ARN' };
+const SERVICE_NAMES = { ddq: 'AMFI DDQ & Compliance', inc: 'Incorporation of Corporate', merger: 'Merger or Shifting of ARN', other: 'Other' };
 
 // What the admin can change in the Email tab of the admin portal.
 export const DEFAULT_MAIL = {
@@ -148,7 +148,8 @@ export function confirmationEmail({ lead, mail: rawMail, site, manageUrl = '', c
   const slot = validSlot(lead.contactDate, lead.contactHour) ? { ymd: lead.contactDate, hour: lead.contactHour, ref: lead.ref, name: lead.name, mail, change } : null;
   const time = slot ? `${niceHour(slot.hour)} to ${niceHour(slot.hour + 1)} IST` : '';
   const phoneShown = maskPhone(String(lead.phone || ''));
-  const services = (lead.svc || []).map(s => SERVICE_NAMES[s]).filter(Boolean);
+  const needs = lead.other && Array.isArray(lead.other.needs) ? lead.other.needs.map(n => one(n, 40)).filter(Boolean) : [];
+  const services = (lead.svc || []).map(s => (s === 'other' && needs.length ? 'Other: ' + needs.join(', ') : SERVICE_NAMES[s])).filter(Boolean);
   const message = String(lead.message || '').trim(), shortMessage = message.length > 300 ? message.slice(0, 300) + '…' : message;
   const icsLink = slot ? calendarLink(base, slot, sign) : '';
   const subject = `${changed ? 'Call time changed' : 'Enquiry received'}: ${one(lead.name, 80)} (${lead.ref})`;

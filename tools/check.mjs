@@ -165,6 +165,16 @@ try {
   check('third change back to a slot', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour })).changesLeft === 0);
   check('a fourth change is refused', (await call('POST', '/api/public/reschedule', { ref: e1.ref, t: key, contactDate: date, contactHour: hour2 })).code === 'NO_CHANGES_LEFT');
 
+  // ---- the fourth service: Other (Website, CRM, Social Media)
+  const nO = inbox.length;
+  const o1 = await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Other Needs', phone: '9811122233', email: 'other@tester.example', svc: ['other', 'ddq'], other: { needs: ['Social Media', 'Website', 'Rockets'] }, ddq: { aum: 5 }, message: '', consent: { given: true } });
+  data = await call('GET', '/api/sync', undefined, A);
+  const oLead = o1.ok ? data.enquiries.find(r => r.id === o1.ref).data : {};
+  check('Other is saved with only the three allowed needs', o1.ok && oLead.svc.join() === 'ddq,other' && JSON.stringify(oLead.other) === '{"needs":["Website","Social Media"]}', JSON.stringify(oLead.other));
+  check('Other without a tick is refused', (await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'No Tick', phone: '9811122233', svc: ['other'], other: { needs: [] }, message: '', consent: { given: true } })).code === 'OTHER');
+  check('email lists the needs under Services', inbox.length === nO + 1 && inbox[nO].mail.html.includes('AMFI DDQ &amp; Compliance, Other: Website, Social Media') && inbox[nO].mail.text.includes('Services: AMFI DDQ & Compliance, Other: Website, Social Media'));
+  check('a team member can add a lead with Other too', (await call('POST', '/api/leads/add', { source: 'manual', arn: '', name: 'Team Other', phone: '9811122233', svc: ['other'], other: { needs: ['CRM'] }, message: '', consent: { given: true }, sendEmail: false }, E)).ok);
+
   // ---- the team reschedules from the lead page, and sets follow-up dates
   const e7 = await call('POST', '/api/public/enquiry', { source: 'manual', arn: '', name: 'Staff Moves', phone: '9811122233', email: 'staffmoves@tester.example', svc: ['inc'], message: '', consent: { given: true }, contactDate: date, contactHour: cfg.settings.hours[3] });
   check('rescheduling by the team needs sign-in', (await call('POST', '/api/leads/reschedule', { ref: e7.ref, contactDate: date, contactHour: hour2 })).status === 401);

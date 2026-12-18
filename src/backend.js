@@ -28,7 +28,8 @@ const AMFI_CACHE_MS = 7 * 864e5;
 const SESSION_MS = 24 * 3600e3;
 const LOOKUP_MS = 3 * 3600e3;
 const MAX_BODY = 300 * 1024;
-const SERVICES = ['ddq', 'inc', 'merger'];
+const SERVICES = ['ddq', 'inc', 'merger', 'other'];
+const OTHER_NEEDS = ['Website', 'CRM', 'Social Media'];     // the tick boxes under the service "Other"
 const ROLES = ['Admin', 'Employee'];
 const COLS = ['enquiries', 'tasks', 'staff', 'settings'];
 const PAGES = ['/', '/admin', '/enquiry-form', '/reschedule'];   // all three show the same page file; the page decides what to show
@@ -334,6 +335,8 @@ async function saveEnquiry(env, request, b, by) {
   if (email && !validEmail(email)) throw new Fail('EMAIL', 'Enter a valid email address, with @ and a domain.');
 
   const svc = SERVICES.filter(s => Array.isArray(b.svc) && b.svc.includes(s));
+  const needs = OTHER_NEEDS.filter(n => b.other && Array.isArray(b.other.needs) && b.other.needs.includes(n));
+  if (svc.includes('other') && !needs.length) throw new Fail('OTHER', 'Tick Website, CRM or Social Media under Other.');
   const message = String(b.message ?? '').trim().slice(0, 4000);
   if (!svc.length && !message) throw new Fail('EMPTY', 'Choose at least one service, or write your enquiry in the enquiry box.');
   if (!(b.consent && b.consent.given === true)) throw new Fail('CONSENT', by ? 'Tick the box to confirm that the MFD has agreed to be contacted.' : 'Tick the consent box so that our team may contact you.');
@@ -359,6 +362,7 @@ async function saveEnquiry(env, request, b, by) {
     if (!manual) doc.detailsSource = edited || !b.phoneFromAmfi ? 'AMFI data, edited by the team' : 'AMFI data, confirmed';
   }
   for (const s of svc) if (b[s] && typeof b[s] === 'object' && !Array.isArray(b[s])) doc[s] = tidy(b[s]);
+  if (svc.includes('other')) doc.other = { needs };
 
   for (let attempt = 0; ; attempt++) {
     doc.ref = newRef();

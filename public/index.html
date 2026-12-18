@@ -256,6 +256,17 @@ textarea.in{min-height:120px;resize:vertical}
               </div></fieldset>
           </div>
         </div>
+        <div class="svc" id="cardOther">
+          <label class="svc-head" for="svcOther"><input type="checkbox" id="svcOther"><span class="svc-t">Other</span><span class="svc-d">Website, CRM and social media for your business</span></label>
+          <div class="svc-body" id="bodyOther" hidden>
+            <fieldset><div class="legend">What do you need? Tick one or more</div>
+              <div class="opts">
+                <label class="opt" for="othWeb"><input type="checkbox" id="othWeb" name="othNeed" value="Website">Website</label>
+                <label class="opt" for="othCrm"><input type="checkbox" id="othCrm" name="othNeed" value="CRM">CRM</label>
+                <label class="opt" for="othSocial"><input type="checkbox" id="othSocial" name="othNeed" value="Social Media">Social Media</label>
+              </div></fieldset>
+          </div>
+        </div>
       </div>
 
       <div class="blk">
@@ -497,12 +508,13 @@ table.mini{min-width:560px}
     <div class="tile"><b id="tDdq">0</b><span>DDQ &amp; Compliance</span></div>
     <div class="tile"><b id="tInc">0</b><span>Incorporation</span></div>
     <div class="tile"><b id="tMerger">0</b><span>Merger or Shifting</span></div>
+    <div class="tile"><b id="tOther">0</b><span>Other: Website, CRM, Social Media</span></div>
     <div class="tile hot"><b id="tNew">0</b><span>Awaiting first response</span></div>
   </div>
 
   <div class="toolbar">
     <div class="f grow"><label for="q">Search ARN, name, city or phone</label><input class="in" id="q" type="search" autocomplete="off"></div>
-    <div class="f"><label for="fSvc">Service</label><select class="in" id="fSvc"><option value="">All services</option><option value="ddq">DDQ &amp; Compliance</option><option value="inc">Incorporation</option><option value="merger">Merger or Shifting</option></select></div>
+    <div class="f"><label for="fSvc">Service</label><select class="in" id="fSvc"><option value="">All services</option><option value="ddq">DDQ &amp; Compliance</option><option value="inc">Incorporation</option><option value="merger">Merger or Shifting</option><option value="other">Other</option></select></div>
     <div class="f"><label for="fStatus">Status</label><select class="in" id="fStatus"><option value="">All statuses</option></select></div>
     <div class="f"><label for="fContact">Preferred contact</label><select class="in" id="fContact"><option value="">All</option><option value="date">Date and time chosen</option><option value="none">No preference</option></select></div>
     <div class="f"><label for="fContactDate">Preferred date</label><input class="in" id="fContactDate" type="date"></div>
@@ -983,7 +995,7 @@ table.mini{min-width:560px}
   });
 
   /* ---------- Enquiry form: services ---------- */
-  [["svcDdq", "bodyDdq", "cardDdq"], ["svcInc", "bodyInc", "cardInc"], ["svcMerger", "bodyMerger", "cardMerger"]].forEach(function (t) {
+  [["svcDdq", "bodyDdq", "cardDdq"], ["svcInc", "bodyInc", "cardInc"], ["svcMerger", "bodyMerger", "cardMerger"], ["svcOther", "bodyOther", "cardOther"]].forEach(function (t) {
     $("#" + t[0]).addEventListener("change", function (e) {
       $("#" + t[1]).hidden = !e.target.checked;
       $("#" + t[2]).classList.toggle("on", e.target.checked);
@@ -1122,8 +1134,8 @@ table.mini{min-width:560px}
   function resetForm() {
     $("#enqForm").reset();
     clearDetails();
-    ["bodyDdq", "bodyInc", "bodyMerger", "ddqSubWrap", "ddqFamNosWrap", "incOtherWrap", "mgIncNote"].forEach(function (id) { $("#" + id).hidden = true; });
-    ["cardDdq", "cardInc", "cardMerger"].forEach(function (id) { $("#" + id).classList.remove("on"); });
+    ["bodyDdq", "bodyInc", "bodyMerger", "bodyOther", "ddqSubWrap", "ddqFamNosWrap", "incOtherWrap", "mgIncNote"].forEach(function (id) { $("#" + id).hidden = true; });
+    ["cardDdq", "cardInc", "cardMerger", "cardOther"].forEach(function (id) { $("#" + id).classList.remove("on"); });
     mgAutoInc = false; renderMgArns(); syncMgEnt(); setMsg("#arnMsg", "", ""); setMsg("#formMsg", "", "");
     setMsg("#detMsg", "Fetched details can be corrected before you confirm.", "");
     cal.view = null; cal.pick = false; cal.sel = ""; cal.hour = null; cal.none = false; renderCal();
@@ -1148,9 +1160,11 @@ table.mini{min-width:560px}
     if ($("#svcDdq").checked) svc.push("ddq");
     if ($("#svcInc").checked) svc.push("inc");
     if ($("#svcMerger").checked) svc.push("merger");
+    if ($("#svcOther").checked) svc.push("other");
     var message = txt("enqMsg");
     if (!svc.length && !message) { setMsg("#formMsg", "Choose at least one service, or write your enquiry in the enquiry box.", "bad"); $("#svcDdq").focus(); return; }
     if ($("#svcInc").checked && !picked("incType").length) { setMsg("#formMsg", "Choose the type of entity under Incorporation of Corporate.", "bad"); $("#incPvt").focus(); return; }
+    if ($("#svcOther").checked && !picked("othNeed").length) { setMsg("#formMsg", "Tick Website, CRM or Social Media under Other.", "bad"); $("#othWeb").focus(); return; }
     if (cal.sel && cal.hour === null) { setMsg("#formMsg", "Choose a one-hour slot for " + dateLabel(cal.sel) + ", or tap No preference.", "bad"); $("#slotBox").scrollIntoView({ block: "center" }); return; }
     if (cal.sel && slotState(cal.sel, cal.hour) !== "open") { cal.hour = null; renderCal(); setMsg("#formMsg", "That slot has just filled. Choose another slot.", "bad"); return; }
     if (!$("#consentMain").checked) { setMsg("#formMsg", ON_ADMIN ? "Tick the box to confirm that the MFD has agreed to be contacted." : "Tick the consent box so that our team may contact you.", "bad"); $("#consentMain").focus(); return; }
@@ -1174,6 +1188,7 @@ table.mini{min-width:560px}
       riskProfiling: $("#ddqRisk").value, other: txt("ddqOther")
     };
     if (svc.indexOf("inc") >= 0) doc.inc = { type: picked("incType")[0] || "", other: $("#incOth").checked ? txt("incOther") : "" };
+    if (svc.indexOf("other") >= 0) doc.other = { needs: picked("othNeed") };
     if (svc.indexOf("merger") >= 0) doc.merger = { familyArnCount: num("mgFam"), familyArnNos: $$(".mg-arn input").map(function (i) { return i.value.trim(); }).filter(Boolean), platforms: picked("mgPlat"), hasEntity: mgAutoInc ? "No" : $("#svcInc").checked ? "" : (picked("mgEnt")[0] || ""), entityType: (!$("#svcInc").checked && $("#mgEntYes").checked) ? (picked("mgEntType")[0] || "") : "" };
 
     $("#submitBtn").disabled = true; setMsg("#formMsg", "Saving…", "");
@@ -1210,7 +1225,7 @@ table.mini{min-width:560px}
   });
 
   /* ---------- Store ---------- */
-  var SVC = { ddq: "DDQ & Compliance", inc: "Incorporation", merger: "Merger or Shifting" };
+  var SVC = { ddq: "DDQ & Compliance", inc: "Incorporation", merger: "Merger or Shifting", other: "Other" };
   var STATUSES = ["New", "Contacted", "Follow-up", "Proposal sent", "Converted", "Closed"];
   var STATUS_COLOR = { "New": "var(--gold)", "Contacted": "var(--sky)", "Follow-up": "var(--warn)", "Proposal sent": "var(--accent-text)", "Converted": "var(--ok)", "Closed": "var(--muted)" };
   var db = null, dbState = "connecting", loaded = false;
@@ -1488,6 +1503,7 @@ table.mini{min-width:560px}
     $("#tDdq").textContent = all.filter(function (r) { return has(r, "ddq"); }).length;
     $("#tInc").textContent = all.filter(function (r) { return has(r, "inc"); }).length;
     $("#tMerger").textContent = all.filter(function (r) { return has(r, "merger"); }).length;
+    $("#tOther").textContent = all.filter(function (r) { return has(r, "other"); }).length;
     $("#tNew").textContent = all.filter(function (r) { return (r.status || "New") === "New"; }).length;
     $("#clearSamples").hidden = !(dbState === "live" && rows.some(function (r) { return r.sample === true; }));
 
@@ -1606,6 +1622,7 @@ table.mini{min-width:560px}
       var c = r.merger || {};
       h += "<h4>Merger or Shifting of ARN</h4>" + kv([["No. of family ARN", c.familyArnCount], ["Family ARN numbers", c.familyArnNos], ["Platform", c.platforms], ["Already has a corporate entity", c.hasEntity], ["Existing entity type", c.entityType]]);
     }
+    if (has(r, "other")) h += "<h4>Other</h4>" + kv([["Needs", (r.other || {}).needs]]);
     h += "<h4>Enquiry box</h4>" + (r.message ? '<p class="quote">' + esc(r.message) + "</p>" : '<p class="msg">Nothing written.</p>') + "</section>";
     h += "</div>";
 
@@ -1880,13 +1897,13 @@ table.mini{min-width:560px}
   ["q", "fSvc", "fStatus", "fContact", "fContactDate", "fOwner"].forEach(function (id) { $("#" + id).addEventListener("input", renderAdmin); });
 
   function exportRows() {
-    var head = ["Ref", "Received", "ARN", "Name", "Contact No.", "Email", "City", "Details source", "Services", "AUM (Rs crore, approx)", "Clients (approx.)", "Any sub-brokers", "No. of sub-brokers", "Employees", "DDQ platform", "Back office software", "Any family ARN", "Family ARN numbers", "Risk profiling", "DDQ any other", "Incorporation type", "Incorporation other", "Merger: no. of family ARN", "Merger: family ARN numbers", "Merger platform", "Merger: has corporate entity", "Merger: entity type", "Enquiry", "Preferred contact date", "Preferred contact time (IST)", "Consent given on", "Consent terms version", "Updates consent", "Consent withdrawn on", "Status", "Assigned to", "Follow-up date", "Notes", "Calls made", "Last call", "Call record"];
+    var head = ["Ref", "Received", "ARN", "Name", "Contact No.", "Email", "City", "Details source", "Services", "AUM (Rs crore, approx)", "Clients (approx.)", "Any sub-brokers", "No. of sub-brokers", "Employees", "DDQ platform", "Back office software", "Any family ARN", "Family ARN numbers", "Risk profiling", "DDQ any other", "Incorporation type", "Incorporation other", "Merger: no. of family ARN", "Merger: family ARN numbers", "Merger platform", "Merger: has corporate entity", "Merger: entity type", "Other: needs", "Enquiry", "Preferred contact date", "Preferred contact time (IST)", "Consent given on", "Consent terms version", "Updates consent", "Consent withdrawn on", "Status", "Assigned to", "Follow-up date", "Notes", "Calls made", "Last call", "Call record"];
     var out = [head];
     filtered().forEach(function (r) {
       var a = r.ddq || {}, b = r.inc || {}, c = r.merger || {}, cs = r.consent || {};
       out.push([r.ref, when(r.createdAt), r.arn ? "ARN-" + r.arn : "", r.name, r.phone, r.email, r.city, r.detailsSource,
         (r.svc || []).map(function (k) { return SVC[k] || k; }), a.aum, a.clients, a.subBroker, a.subBrokers, a.employees, a.platforms, a.backOffice, a.familyArn, a.familyArnNos, a.riskProfiling, a.other,
-        b.type, b.other, c.familyArnCount, c.familyArnNos, c.platforms, c.hasEntity, c.entityType, r.message,
+        b.type, b.other, c.familyArnCount, c.familyArnNos, c.platforms, c.hasEntity, c.entityType, (r.other || {}).needs, r.message,
         r.contactDate, typeof r.contactHour === "number" ? slotLabel(r.contactHour) : "", when(cs.at), cs.given ? cs.termsVersion : "", cs.given ? (cs.updates ? "Yes" : "No") : "", when(cs.withdrawnAt),
         r.status || "New", ownerName(r), r.followUp, [r.adminNotes].concat((Array.isArray(r.notes) ? r.notes : []).map(function (n) { return when(n.at) + " - " + (n.by ? n.by + ": " : "") + n.text; })).filter(Boolean).join(" | "), callsOf(r).length, callsOf(r)[0] ? when(callsOf(r)[0].at) : "",
         callsOf(r).map(function (c) { return [when(c.at), c.outcome, c.by, c.notes].filter(Boolean).join(" - "); }).join(" | ")]);

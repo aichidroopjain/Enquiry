@@ -4,7 +4,7 @@ Enquiry form and Lead desk of The Excelist for Mutual Fund Distributors (AMG eve
 
 | Address | Who uses it | What it is |
 | --- | --- | --- |
-| `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services, enquiry box, preferred day and time, consent |
+| `/` or `/enquiry-form` | MFDs (public) | The enquiry form: ARN, MFD details, services (AMFI DDQ & Compliance; Incorporation of Corporate; Merger or Shifting of ARN; Other: Website, CRM, Social Media), enquiry box, preferred day and time, consent |
 | `/reschedule?...` | An MFD, from the link in the confirmation email | Change the day or time of the call |
 | `/admin` | The Excelist team | The admin portal (Lead desk), with the menus Today, Leads, Tasks, Slot calendar and Setting (Team, Email, Consent terms, My signature, Change PIN; an employee sees only My signature and Change PIN there): leads, call records, notes, tasks, lead transfer, slot calendar, team logins, consent terms, Excel export |
 
